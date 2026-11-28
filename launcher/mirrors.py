@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -170,15 +171,30 @@ def hf_environment(environment: dict, *, requires_token=False) -> dict:
     return result
 
 
+_git_wrapper = None
+
+
 def process_environment(environment=None) -> dict | None:
+    global _git_wrapper
     if not enabled():
         return environment
     result=hf_environment(dict(os.environ if environment is None else environment))
-    count=int(result.get('GIT_CONFIG_COUNT','0'))
-    values=[('url.'+endpoint('DSNN_GITHUB_MIRROR','https://gh-proxy.org')+'/https://github.com/.insteadOf','https://github.com/'),
-            ('credential.helper',''),('http.extraHeader','')]
-    for key,value in values:
-        result[f'GIT_CONFIG_KEY_{count}']=key;result[f'GIT_CONFIG_VALUE_{count}']=value;count+=1
-    result['GIT_CONFIG_COUNT']=str(count);result['GIT_TERMINAL_PROMPT']='0'
+    # Git's insteadOf also changes `remote get-url` output. Limit that config
+    # to network commands so repository identity checks and nested installers
+    # continue to see canonical GitHub origins on every rerun.
+    if _git_wrapper is None:
+        directory=Path(tempfile.mkdtemp(prefix='dsnn-mirror-git-'))
+        _git_wrapper=directory/'git'
+        _git_wrapper.write_bytes(Path(__file__).with_name('git_mirror.py').read_bytes())
+        _git_wrapper.chmod(0o700)
+    real=result.get('DSNN_REAL_GIT') or shutil.which('git',path=result.get('PATH'))
+    if not real or Path(real).resolve()==_git_wrapper.resolve():
+        raise RuntimeError('Could not find the real Git executable for mirror routing.')
+    result['DSNN_REAL_GIT']=str(Path(real).resolve())
+    result['DSNN_GIT_PROXY']=endpoint('DSNN_GITHUB_MIRROR','https://gh-proxy.org')
+    paths=result.get('PATH','').split(os.pathsep)
+    if str(_git_wrapper.parent) not in paths:
+        result['PATH']=str(_git_wrapper.parent)+os.pathsep+result.get('PATH','')
+    result['GIT_TERMINAL_PROMPT']='0'
     result.pop('GITHUB_TOKEN',None);result.pop('GH_TOKEN',None)
     return result

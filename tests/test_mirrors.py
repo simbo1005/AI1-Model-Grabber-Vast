@@ -80,15 +80,32 @@ def test_github_downloads_and_raw_sources_are_proxied(host):
     assert url==f'https://gh-proxy.org/https://{host}/org/repo/file?x=1'
 
 
-def test_git_rewrite_is_scoped_and_origin_stays_canonical():
+def test_git_rewrite_is_scoped_and_origin_stays_canonical(tmp_path):
     mirrors.save(True)
     env=mirrors.process_environment()
-    result=subprocess.run(['git','ls-remote','--get-url','https://github.com/org/repo.git'],
-                          env=env,capture_output=True,text=True,check=True)
-    assert result.stdout.strip()=='https://gh-proxy.org/https://github.com/org/repo.git'
+    real=env['DSNN_REAL_GIT']
+    repo=tmp_path/'node'
+    subprocess.run([real,'init',str(repo)],capture_output=True,check=True)
+    subprocess.run([real,'-C',str(repo),'remote','add','origin','https://github.com/org/repo.git'],check=True)
+    for environment in [env,mirrors.process_environment(env)]:
+        result=subprocess.run(['git','-C',str(repo),'remote','get-url','origin'],
+                              env=environment,capture_output=True,text=True,check=True)
+        assert result.stdout.strip()=='https://github.com/org/repo.git'
     assert mirrors.process_environment({'GITHUB_TOKEN':'fixture'}).get('GITHUB_TOKEN') is None
     mirrors.save(False)
     assert mirrors.process_environment() is None
+
+
+def test_git_proxy_config_is_added_only_inside_network_commands(tmp_path):
+    mirrors.save(True)
+    env=mirrors.process_environment()
+    fake=tmp_path/'real-git'
+    fake.write_text('#!/usr/bin/env python3\nimport os,json\nprint(json.dumps(dict(os.environ)))\n')
+    fake.chmod(0o700);env['DSNN_REAL_GIT']=str(fake)
+    result=subprocess.run(['git','clone','https://github.com/org/repo.git'],env=env,capture_output=True,text=True,check=True)
+    network=json.loads(result.stdout)
+    assert any(key.startswith('GIT_CONFIG_KEY_') and 'https://gh-proxy.org/https://github.com/' in value for key,value in network.items())
+    assert int(network['GIT_CONFIG_COUNT']) == int(env.get('GIT_CONFIG_COUNT','0')) + 3
 
 
 def test_matching_civitai_files_use_hf_without_a_civitai_token(monkeypatch):
