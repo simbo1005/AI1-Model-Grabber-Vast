@@ -136,7 +136,7 @@ def test_civitai_operator_endpoint_does_not_receive_implicit_token(monkeypatch):
 ])
 def test_credentials_are_not_forwarded_to_public_mirrors(url,headers):
     mirrors.save(True)
-    with pytest.raises(RuntimeError,match='credentials'):
+    with pytest.raises(RuntimeError,match='credentials|public-only'):
         mirrors.request(url,headers)
 
 
@@ -196,3 +196,9 @@ def test_reviewed_installer_routes_release_lookup_and_pip_wheel(tmp_path, monkey
     assert all(url.startswith('https://gh-proxy.org/https://') for url in calls)
     assert mirror_runner.urllib.request.urlopen is read
     assert mirror_runner.subprocess.run is command
+
+
+def test_hf_token_opt_in_does_not_enable_github_token_forwarding(monkeypatch):
+    mirrors.save(True);monkeypatch.setenv('DSNN_MIRROR_SEND_TOKENS','1')
+    with pytest.raises(RuntimeError,match='public-only'):
+        mirrors.request('https://api.github.com/repos/private/repo', {'Authorization':'Bearer github-fixture'})

@@ -101,6 +101,8 @@ def request(url: str, headers: dict | None = None) -> tuple[str, dict]:
         return url, headers
     query = parse_qsl(parts.query, keep_blank_values=True)
     has_secret = any(k.lower() in SECRET_QUERY for k,v in query) or any(k.lower() in {'authorization','cookie'} for k in headers)
+    if has_secret and host in GITHUB_HOSTS:
+        raise RuntimeError('GitHub proxy downloads are public-only; use direct access for authenticated GitHub resources.')
     if has_secret and not flag('DSNN_MIRROR_SEND_TOKENS'):
         raise RuntimeError('This request needs credentials on a third-party mirror. Configure a trusted mirror and DSNN_MIRROR_SEND_TOKENS=1, or use a public HF copy without credentials.')
     if query:
