@@ -55,7 +55,9 @@ def main():
     sys.path.insert(0, "/opt/dsnn")
     from launcher import mirrors
     if mirrors.enabled():
-        os.environ.update(mirrors.process_environment(os.environ))
+        environment = mirrors.process_environment(os.environ)
+        os.environ.clear()
+        os.environ.update(environment)
     ensure_attention()
     root = Path(opts.base_directory).resolve()
     # Install a transparent, idle-by-default bridge. New CUDA 13 workflows use

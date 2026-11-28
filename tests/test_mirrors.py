@@ -219,3 +219,26 @@ def test_hf_token_opt_in_does_not_enable_github_token_forwarding(monkeypatch):
     mirrors.save(True);monkeypatch.setenv('DSNN_MIRROR_SEND_TOKENS','1')
     with pytest.raises(RuntimeError,match='public-only'):
         mirrors.request('https://api.github.com/repos/private/repo', {'Authorization':'Bearer github-fixture'})
+
+
+def test_native_comfy_startup_removes_tokens_instead_of_only_updating_environment(tmp_path, monkeypatch):
+    import importlib.util
+    import os
+    import sys
+    path=Path(__file__).resolve().parents[1]/'docker/attention/launch.py'
+    spec=importlib.util.spec_from_file_location('dsnn_native_mirror_test',path)
+    native=importlib.util.module_from_spec(spec);spec.loader.exec_module(native)
+    monkeypatch.setattr(os,'environ',dict(os.environ))
+    monkeypatch.setattr(sys,'path',list(sys.path))
+    mirrors.save(True)
+    monkeypatch.setenv('HF_TOKEN','hf-native-fixture')
+    monkeypatch.setenv('GITHUB_TOKEN','gh-native-fixture')
+    monkeypatch.setattr(native,'ROOT',tmp_path/'no-bridge')
+    (tmp_path/'main.py').write_text('pass\n')
+    monkeypatch.setattr(sys,'argv',['launch.py','--base-directory',str(tmp_path)])
+    def check_environment():
+        assert os.environ.get('HF_ENDPOINT')=='https://hf-mirror.com'
+        assert not os.environ.get('HF_TOKEN')
+        assert not os.environ.get('GITHUB_TOKEN')
+    monkeypatch.setattr(native,'ensure_attention',check_environment)
+    native.main()
