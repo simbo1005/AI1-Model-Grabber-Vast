@@ -8,7 +8,7 @@
       content="Install a complete dsnn ComfyUI workflow with one click."
     />
     <title>dsnn Model Grabber</title>
-    <link rel="stylesheet" href="/styles.css?v=1.6.0" />
+    <link rel="stylesheet" href="/styles.css?v=1.6.1-mirror" />
   </head>
   <body>
     <header class="topbar">
@@ -25,6 +25,14 @@
         </a>
       </nav>
     </header>
+
+    <section class="network-settings" aria-label="Download network">
+      <label class="mirror-toggle" for="use-mirror">
+        <input id="use-mirror" type="checkbox" role="switch" disabled aria-describedby="mirror-status" />
+        <span>Use mirror</span>
+      </label>
+      <p id="mirror-status" role="status" aria-live="polite">Loading download settings…</p>
+    </section>
 
     <div class="app-layout">
       <aside class="sidebar" aria-label="Model Grabber sections">
@@ -169,6 +177,6 @@
       </main>
     </div>
 
-    <script src="/app.js?v=1.6.0" defer></script>
+    <script src="/app.js?v=1.6.1-mirror" defer></script>
   </body>
 </html>

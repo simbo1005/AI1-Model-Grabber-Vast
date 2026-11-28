@@ -262,3 +262,37 @@ SNN KRAST downloads REDQW21 Unlocked v2/v3, Vérité Realism, the Krea 2 LoRA wi
 The pipeline includes `krea2RealVae_v10.safetensors` from its verified HF mirror, selected by default. It also installs `4xNomosWebPhoto_RealPLKSR.pth` from the [verified HF mirror](https://huggingface.co/panosgr/Upscaler/blob/da73b47506b4e795e3d440f5ddbcb405a8728552/4xNomosWebPhoto_RealPLKSR.pth), plus the pinned [DSNN-DeAI-Nodes stack](https://github.com/simbo1005/DSNN-DeAI-Nodes/tree/629260c26e2dc8e6d65844062bd8f729a0f78024). Vintage, Radiance, LC Lens and Bond are installed as ordinary sibling packages. The reviewed post-install step applies your exact Bond/camera overrides and GPU performance helper after protected dependency installation, without reinstalling Torch or SageAttention. ExifTool uses `libimage-exiftool-perl`. Existing workflow JSONs and generation settings are unchanged.
 
 New instances obtain these source/catalog changes through automatic launcher updates. On an existing instance, update/restart the launcher, refresh the page and run SNN KRAST setup again; setup restarts ComfyUI to load the new nodes. No new base image is required for this change.
+
+## China / restricted-network mirror mode
+
+The **Use mirror** switch above the workflow tiles applies to workflow downloads, custom model links and custom node installation. It is off by default, is saved server-side in `/workspace/.dsnn/network.json`, and cannot change during an active installer/download queue. Turning it off restores the existing transfer path. SHA256/size checks, installed filenames, node commit pins and generation settings are unchanged.
+
+- **Hugging Face:** defaults to [hf-mirror.com](https://hf-mirror.com/), using the same `hf download` CLI. Mirror mode sets `HF_ENDPOINT` and disables Xet CAS transfers so the client does not rely on blocked Xet hosts. Direct mode retains its existing Xet high-performance settings.
+- **GitHub:** defaults to the [GH-Proxy service](https://gh-proxy.com/en/docs/quick-start), for clone/fetch, raw/release files, launcher bootstrap and the reviewed LC Vision wheel installer. Git rewrites live only in installer subprocess environments; origins, global Git configuration and pinned commits remain unchanged.
+- **KRAST bundled nodes:** the tiny immutable Docker layer uses the service's public registry mirror, retaining its layer and per-file SHA256 verification.
+- **Civitai:** the grabber first searches its catalog for a Hugging Face copy with exactly the same full SHA256 and size. Otherwise, configure a mirror map or a trusted Civitai endpoint. There is **no verified universal Civitai mirror supplied by default**. A file without a matching copy or configured endpoint is reported clearly; it is not silently downloaded from another model/version.
+
+Template/environment options:
+
+```text
+DSNN_USE_MIRROR=1
+DSNN_HF_MIRROR=https://hf-mirror.com
+DSNN_GITHUB_MIRROR=https://gh-proxy.org
+DSNN_REGISTRY_MIRROR=https://gh-proxy.org/v2/docker
+```
+
+`DSNN_USE_MIRROR=1` enables mirror mode before the first UI load, including GitHub bootstrap. The saved UI choice takes precedence on later starts. Use the newly baked mirror-capable image on a fresh China instance; an older image cannot fetch this update if its original GitHub bootstrap is blocked.
+
+For a Civitai file that you have copied byte-for-byte to HF, put a JSON object in `/workspace/.dsnn/mirror-map.json` (or set `DSNN_MIRROR_MAP` to another local JSON path):
+
+```json
+{
+  "FULL_ORIGINAL_SHA256": "https://huggingface.co/OWNER/REPO/resolve/COMMIT/FILENAME.safetensors"
+}
+```
+
+Original Civitai catalog URLs can also be used as keys. Catalog downloads retain their original filename, expected size and SHA256 when using the alternative. To use an API-compatible Civitai proxy instead, set `DSNN_CIVITAI_MIRROR=https://YOUR_TRUSTED_HOST`; original `/api/download/models/...` paths and `fileId` parameters are appended.
+
+By default the app does not send HF/Civitai access tokens to third-party mirrors, including tokens cached by the HF CLI. Public copies work without them. For private/gated downloads through a mirror you trust, explicitly set `DSNN_MIRROR_SEND_TOKENS=1`; that forwards the applicable HF/Civitai credentials to the selected mirror. GitHub bootstrap/proxy downloads are public-only and do not forward your GitHub token. Mirrors do not grant access to gated models.
+
+The switch affects new download requests immediately. Restart ComfyUI to apply the HF endpoint to node-initiated automatic downloads; normal workflow setup already restarts it. Node code that hardcodes other download servers, PyPI/apt availability, GHCR image pulling before the app starts, and regional mirror reachability are separate dependencies. Local checks verify routing and small public files, not China bandwidth or GPU generation.

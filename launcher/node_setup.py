@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from launcher import mirrors
+
 RunProcess = Callable[..., Awaitable[tuple[int, str]]]
 
 
@@ -192,7 +194,10 @@ async def install_reviewed_post_install(
     )
     if code:
         raise RuntimeError("Vision support dependencies failed: " + output[-1500:])
-    code, output = await run(python, source)
+    if mirrors.enabled():
+        code, output = await run(python, Path(__file__).with_name("mirror_runner.py"), source)
+    else:
+        code, output = await run(python, source)
     if code:
         raise RuntimeError("LC Vision's CUDA wheel could not be installed or imported: " + output[-1500:])
 

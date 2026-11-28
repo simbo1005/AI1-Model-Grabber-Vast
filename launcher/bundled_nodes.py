@@ -15,6 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 import httpx
+from launcher import mirrors
 
 REPOSITORY = "velmcomfy/studio-legacy-4dd5158486"
 IMAGE = REPOSITORY + "@sha256:e33fdbabe0430f217b680d6b947f41af1eb915c5795b89bf533e0a70f99f24ef"
@@ -46,14 +47,20 @@ async def fetch_layer() -> bytes:
         return _layer_cache
     try:
         async with httpx.AsyncClient(follow_redirects=True, timeout=30) as client:
-            response = await client.get("https://auth.docker.io/token", params={
-                "service": "registry.docker.io", "scope": f"repository:{REPOSITORY}:pull",
-            })
-            response.raise_for_status()
-            token = response.json()["token"]
+            if mirrors.enabled():
+                registry = mirrors.endpoint("DSNN_REGISTRY_MIRROR", "https://gh-proxy.org/v2/docker")
+                url = f"{registry}/{REPOSITORY}/blobs/{LAYER}"
+                headers = {}
+            else:
+                response = await client.get("https://auth.docker.io/token", params={
+                    "service": "registry.docker.io", "scope": f"repository:{REPOSITORY}:pull",
+                })
+                response.raise_for_status()
+                token = response.json()["token"]
+                url = f"https://registry-1.docker.io/v2/{REPOSITORY}/blobs/{LAYER}"
+                headers = {"Authorization": f"Bearer {token}"}
             buffer = bytearray()
-            async with client.stream("GET", f"https://registry-1.docker.io/v2/{REPOSITORY}/blobs/{LAYER}",
-                                     headers={"Authorization": f"Bearer {token}"}) as stream:
+            async with client.stream("GET", url, headers=headers) as stream:
                 stream.raise_for_status()
                 async for chunk in stream.aiter_bytes():
                     buffer.extend(chunk)

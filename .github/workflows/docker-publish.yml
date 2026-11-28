@@ -6,7 +6,7 @@ on:
       tag:
         description: Docker image tag
         required: true
-        default: "1.5-test"
+        default: "1.6-test"
       runtime_base:
         description: Optional immutable image from this same repository for launcher-only updates
         required: false
@@ -86,7 +86,7 @@ jobs:
       - name: Validate frontend and shell syntax
         run: |
           node --check launcher/static/app.js
-          node --test tests/download_estimates.cjs
+          node --test tests/download_estimates.cjs tests/mirror_controls.cjs
           bash -n docker/vast/dsnn-launcher.sh
 
       # The aria2 runtime layer also needs room to unpack the provider base.

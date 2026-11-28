@@ -1,4 +1,6 @@
 const elements = {
+  useMirror: document.querySelector("#use-mirror"),
+  mirrorStatus: document.querySelector("#mirror-status"),
   navLinks: [...document.querySelectorAll("[data-view-target]")],
   views: [...document.querySelectorAll("[data-view]")],
   catalogState: document.querySelector("#catalog-state"),
@@ -285,6 +287,42 @@ async function fetchJson(url, options = {}) {
   }
   return data;
 }
+
+let mirrorSettings = null;
+
+function renderMirrorSettings(settings) {
+  mirrorSettings = settings;
+  elements.useMirror.checked = settings.use_mirror;
+  elements.mirrorStatus.classList.remove("is-error");
+  elements.mirrorStatus.textContent = settings.use_mirror
+    ? `Mirror mode: HF-Mirror + GitHub proxy. Civitai uses matching HF copies${settings.civitai ? " or your configured mirror." : "; other files need a configured mirror."}${settings.send_tokens ? "" : " Private/gated files need trusted mirror authentication."}`
+    : "Direct downloads. Enable mirrors for restricted networks, including mainland China.";
+}
+
+async function loadMirrorSettings() {
+  try {
+    renderMirrorSettings(await fetchJson("/api/network-settings"));
+    elements.useMirror.disabled = false;
+  } catch (error) {
+    elements.mirrorStatus.textContent = `Download settings unavailable: ${error.message}`;
+    elements.mirrorStatus.classList.add("is-error");
+  }
+}
+
+elements.useMirror.addEventListener("change", async () => {
+  elements.useMirror.disabled = true;
+  try {
+    renderMirrorSettings(await fetchJson("/api/network-settings", {
+      method: "PUT", body: JSON.stringify({use_mirror: elements.useMirror.checked}),
+    }));
+  } catch (error) {
+    elements.useMirror.checked = Boolean(mirrorSettings?.use_mirror);
+    elements.mirrorStatus.textContent = error.message;
+    elements.mirrorStatus.classList.add("is-error");
+  } finally {
+    elements.useMirror.disabled = false;
+  }
+});
 
 async function loadCatalog() {
   try {
@@ -841,7 +879,7 @@ async function initialise() {
     ? requestedView
     : "workflows";
   selectView(initialView, false);
-  await loadCatalog();
+  await Promise.all([loadCatalog(), loadMirrorSettings()]);
   try {
     if (await loadCustomModels()) beginCustomPolling();
   } catch {

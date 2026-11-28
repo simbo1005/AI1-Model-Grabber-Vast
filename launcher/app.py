@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from launcher import mirrors
 from launcher.runtime_profiles import RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
@@ -106,6 +107,10 @@ class InstallCancelled(Exception):
 
 class ProcessTimedOut(RuntimeError):
     """A bounded installer subprocess did not finish in time."""
+
+
+class NetworkSettingsRequest(BaseModel):
+    use_mirror: bool
 
 
 class WorkflowInstallRequest(BaseModel):
@@ -340,24 +345,25 @@ def filename_from_response(response: httpx.Response, fallback: str) -> str:
 
 
 def custom_download_request(url: str) -> tuple[str, dict[str, str]]:
+    url = mirrors.custom_source(url, load_catalog())
     parts = urlsplit(url)
     hostname = (parts.hostname or "").lower()
     headers = {"User-Agent": "dsnn-Model-Grabber/1.1"}
 
     if hostname == "huggingface.co" or hostname.endswith(".huggingface.co"):
         token = huggingface_token()
-        if token:
+        if token and (not mirrors.enabled() or mirrors.flag("DSNN_MIRROR_SEND_TOKENS")):
             headers["Authorization"] = f"Bearer {token}"
     elif hostname == "civitai.com" or hostname.endswith(".civitai.com"):
         token = (os.getenv("CIVITAI_TOKEN") or os.getenv("CIVITAI_API_TOKEN") or "").strip()
         query = dict(parse_qsl(parts.query, keep_blank_values=True))
-        if token and "token" not in query:
+        if token and "token" not in query and (not mirrors.enabled() or mirrors.flag("DSNN_MIRROR_SEND_TOKENS")):
             query["token"] = token
             url = urlunsplit(
                 (parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment)
             )
 
-    return url, headers
+    return mirrors.request(url, headers)
 
 
 def response_sha256(response: httpx.Response) -> str:
@@ -654,10 +660,11 @@ def hf_download_environment(*, requires_token: bool) -> dict[str, str]:
         "HF_XET_NUM_CONCURRENT_RANGE_GETS",
         os.getenv("LAUNCHER_HF_XET_RANGE_GETS", "32"),
     )
-    return environment
+    return mirrors.hf_environment(environment, requires_token=requires_token)
 
 
 def tokenized_request(file_spec: dict[str, Any]) -> tuple[str, dict[str, str]]:
+    file_spec = mirrors.file_spec(file_spec, load_catalog())
     url = str(file_spec.get("url", "")).strip()
     if not url.startswith(("https://", "http://")):
         raise RuntimeError(f"Invalid URL for {file_spec.get('name', 'download')}")
@@ -695,7 +702,7 @@ def tokenized_request(file_spec: dict[str, Any]) -> tuple[str, dict[str, str]]:
     elif auth not in {"none", None, ""}:
         raise RuntimeError(f"Unknown authentication type: {auth}")
 
-    return url, headers
+    return mirrors.request(url, headers)
 
 
 def wget_command(
@@ -750,6 +757,7 @@ def hf_download_command(
 
 def huggingface_file_reference(url: str) -> tuple[str, str, str, str] | None:
     """Return (repo_id, repo_type, revision, filename) for a Hub /resolve/ URL."""
+    url = mirrors.canonical_hf_url(url)
     parts = urlsplit(url)
     hostname = (parts.hostname or "").lower()
     if hostname != "huggingface.co" and not hostname.endswith(".huggingface.co"):
@@ -1107,7 +1115,7 @@ class CustomNodeController:
             *(str(part) for part in command),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
-            env=runtime_controller.environment() if runtime_controller.active() else None,
+            env=mirrors.process_environment(runtime_controller.environment() if runtime_controller.active() else None),
         )
         try:
             output, _ = await asyncio.wait_for(process.communicate(), process_timeout(command))
@@ -2239,7 +2247,7 @@ class JobController:
         process = await asyncio.create_subprocess_exec(
             *(str(part) for part in command),
             stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.STDOUT, cwd=cwd, env=env,
+            stderr=asyncio.subprocess.STDOUT, cwd=cwd, env=mirrors.process_environment(env),
         )
         communicate = asyncio.create_task(process.communicate())
         cancellation = asyncio.create_task(self.cancel_event.wait())
@@ -2414,6 +2422,25 @@ async def health() -> dict[str, Any]:
         "catalog": CATALOG_PATH.exists(),
         "comfyui": COMFYUI_DIR.exists(),
     }
+
+
+@app.get("/api/network-settings")
+async def network_settings() -> dict[str, Any]:
+    return mirrors.configuration()
+
+
+@app.put("/api/network-settings")
+async def update_network_settings(request: NetworkSettingsRequest) -> dict[str, Any]:
+    busy = any(task and not task.done() for task in (
+        controller.task, custom_model_controller.worker_task,
+        custom_node_controller.worker_task, comfy_service_controller.task,
+    ))
+    if busy:
+        raise HTTPException(status_code=409, detail="Wait for active downloads and installations to finish before changing mirror mode.")
+    try:
+        return mirrors.save(request.use_mirror)
+    except (RuntimeError, OSError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/catalog")

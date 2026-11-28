@@ -10,6 +10,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from launcher import mirrors
+
 
 FALLBACK_ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_ROOT = Path("/tmp/dsnn-runtime")
@@ -37,8 +39,11 @@ def github_archive() -> Path:
         },
     )
     token = os.getenv("GITHUB_TOKEN", "").strip()
-    if token:
+    if token and not mirrors.enabled():
         request.add_header("Authorization", f"Bearer {token}")
+
+    url, headers = mirrors.request(request.full_url, dict(request.header_items()))
+    request = urllib.request.Request(url, headers=headers)
 
     temp_file = tempfile.NamedTemporaryFile(
         prefix="dsnn-", suffix=".zip", delete=False

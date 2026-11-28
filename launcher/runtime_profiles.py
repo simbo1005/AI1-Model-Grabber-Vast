@@ -14,6 +14,7 @@ from uuid import uuid4
 from contextlib import contextmanager
 
 import httpx
+from launcher import mirrors
 from launcher import ngx_setup
 from launcher.node_setup import install_requirements
 
@@ -81,7 +82,7 @@ class RuntimeController:
                     if path.is_dir() and path.resolve().is_relative_to(self.venv.resolve())]
         if companions:
             env['LD_LIBRARY_PATH']=os.pathsep.join(filter(None,[env.get('LD_LIBRARY_PATH',''),*companions]))
-        return env
+        return mirrors.process_environment(env)
 
     def isolated_run(self,run):
         async def command(*args,**kwargs):

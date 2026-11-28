@@ -31,7 +31,7 @@
     }
   },
   "download_functions": {
-    "hf_download_environment": "09a269f3e69b08f8bf9918f2bfe14b1632607f523a16e0b3caee61f189ad88ab",
+    "hf_download_environment": "9e6cbde372c51a8f9cb9345955373388eaaa008f3a097f21903901bc124a3dbd",
     "hf_download_command": "d2f81036ce9b03838169b4fd1513773ffeddc6420bc57835c8e91274b263d599",
     "xet_incomplete_bytes": "b1c5496a5d08f1a48b35b7f3044fff1543d58b9e34c004c5fcef0c8d1dc9b2d6",
     "rolling_transfer_rate": "901cb373439595f2ce9958f2e553056bc666c1ae9b8769e3f43950ffbbb4d018",
@@ -42,5 +42,6 @@
   "resource_refresh_2026_11_17": {
     "snn-krast": "User-requested HF REDQW21 mirrors, v3, Verite, hash-2534bbff LoRA, texture VAE, RealPLKSR upscaler and reviewed De-AI stack. Other original pipelines unchanged. Also includes the existing verified Krea 2 Real VAE.",
     "krea-2-extended": "Identical Engineer encoder now downloaded from the owner HF mirror; filename, SHA256, precision and defaults preserved."
-  }
+  },
+  "mirror_mode_update": "2026-11-28: hf_download_environment adds opt-in endpoint/transport routing; its direct mode remains unchanged and all other transfer/progress functions are preserved."
 }
