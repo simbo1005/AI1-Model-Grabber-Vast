@@ -132,14 +132,15 @@ async def install_requirements(
 
 VISION_INSTALLER_SHA256 = "2f5d75800eb3aab3854e88da2697a75c6de526e9f95a83d4963d392053e786f6"
 
-DEAI_REF = "629260c26e2dc8e6d65844062bd8f729a0f78024"
+DEAI_REF = "25858ba35a08b22b681d44fdb4135989aff44a5a"
 DEAI_FILES = {
-    "install.py": "f352436e0ca784df4aba6d1eb8087e0c0981e24d68387211316d421572a4d8cd",
+    "install.py": "9a3c753fb8f012db2a0d67b8c087e6385a9d61664cac4df4bf675589918f1ebd",
     "nodes.lock.json": "837c65fed5194328181d2b519fb0b1ff9fb7f815ae5aac42feeb48911b59c829",
     "runtime/__init__.py": "d1ce85b96c381e2ff97f30f62deed715c11fa5efcb635db9253eba622ef09628",
     "runtime/performance.py": "d7a6f26668bdf7ed71f2d6bad99f9619ff700cb5fa95e6158632ae74e047a4cc",
     "overrides/Bond-Node-Suite/bond_nodes.py": "fd303df9a05775505af0418607fa8724cfa91a40d9737278a2e6ea8fef43a07d",
     "overrides/radiance/film/camera.py": "1215b6d1d9e300a5b6e9f870dfe333853028e481f4bf277492655c0e39b33bd3",
+    "standalone/garment_text_mask.py": "de402a8cc7563f49059b3960419a18563067feb67bcaa3e2301c1cd491c9b3ac",
 }
 
 

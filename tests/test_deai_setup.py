@@ -19,7 +19,12 @@ def test_deai_dependencies_precede_reviewed_stack_installer():
     assert stack['ref'] == node_setup.DEAI_REF
     assert stack['post_install'] == 'install.py'
     assert stack['install_requirements'] is False
+    assert 'GarmentTextMask' in stack['required_node_types']
+    assert 'standalone/garment_text_mask.py' in node_setup.DEAI_FILES
     names = {n['name']: n for n in nodes[:-1]}
+    ocr = names['comfyui-dsocr-bbox']
+    assert ocr['install_requirements'] is True
+    assert {'RapidOCRDetectText', 'RapidOCRTextMask'} <= set(ocr['required_node_types'])
     assert names['ComfyUI_VintageEffect']['required_node_types'] == ['Vintage Effect']
     assert names['radiance']['required_node_types'] == ['RadianceCompressionArtifacts']
     assert 'LCLensProfile' in names['ComfyUI_LC123_nodes']['required_node_types']

@@ -2134,16 +2134,44 @@
           ]
         },
         {
+          "name": "comfyui-dsocr-bbox",
+          "repo": "https://github.com/maomaozi/comfyui-dsocr-bbox.git",
+          "ref": "8a34d634f456e7d976a4030b3d164524362c2c6a",
+          "install_requirements": true,
+          "required_node_types": [
+            "DeepSeekOCRDrawBBox",
+            "DeepSeekOCRDrawBBoxPasteText",
+            "DeepSeekOCRExpandSubsetBBox",
+            "DeepSeekOCRExpandSubsetBBoxPasteText",
+            "DeepSeekOCRBBoxToMask",
+            "DeepSeekOCRPasteBBoxCrops",
+            "RapidOCRJSONPolygonToMask",
+            "RapidOCRJSONPolygonExtend",
+            "RapidOCRJSONPolygonABExtend",
+            "RapidOCRDetectText",
+            "RapidOCRTextMask",
+            "OCRBusinessRuleClassifier",
+            "OCRBusinessReviewPrompt",
+            "OCRApplyBusinessDecisions",
+            "OCRBusinessRegionsToMask",
+            "GLMVisionBBoxExtractor",
+            "GLMVisionBBoxDualExtractor",
+            "GLMBBoxJSONProtectedExpand",
+            "GLMBBoxJSONToMask"
+          ]
+        },
+        {
           "name": "DSNN-DeAI-Nodes",
           "repo": "https://github.com/simbo1005/DSNN-DeAI-Nodes.git",
-          "ref": "629260c26e2dc8e6d65844062bd8f729a0f78024",
+          "ref": "25858ba35a08b22b681d44fdb4135989aff44a5a",
           "install_requirements": false,
           "post_install": "install.py",
           "required_node_types": [
             "Vintage Effect",
             "LCLensProfile",
             "RadianceCompressionArtifacts",
-            "BondSaveWithCustomMetadata"
+            "BondSaveWithCustomMetadata",
+            "GarmentTextMask"
           ]
         }
       ],

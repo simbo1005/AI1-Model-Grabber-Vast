@@ -4,6 +4,11 @@ The SNN KRAST tile installs the original image-generation stack and the resource
 referenced by `FaceSwap_WIPtestedSeedVR.json` in your private `custom_wf` repository.
 The uploaded workflow is never edited or redistributed by this installer.
 
+SNN KRAST setup installs the pinned **comfyui-dsocr-bbox** package and its
+`requirements.txt` in ComfyUI's Python environment. It also installs
+**Garment Text Mask (filtered OCR)** from the DSNN De-AI stack directly into
+`custom_nodes/garment_text_mask.py`. Setup checks their node IDs after restart.
+
 Keep the default checkboxes selected: **41 resources, approximately 101.3 GB**.
 These include full BF16 KRAST, Krea2 Engineer BF16, Qwen3-VL 8B BF16, the exact
 RedQW FP8 model, Qwen 2.1 VAE and Fun ControlNet Union, the enabled workflow LoRAs,
