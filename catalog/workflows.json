@@ -2163,7 +2163,7 @@
         {
           "name": "DSNN-DeAI-Nodes",
           "repo": "https://github.com/simbo1005/DSNN-DeAI-Nodes.git",
-          "ref": "25858ba35a08b22b681d44fdb4135989aff44a5a",
+          "ref": "0ff1b783ee5489adeeebd826795e1bedefd7fc2b",
           "install_requirements": false,
           "post_install": "install.py",
           "required_node_types": [

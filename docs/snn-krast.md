@@ -8,6 +8,12 @@ SNN KRAST setup installs the pinned **comfyui-dsocr-bbox** package and its
 `requirements.txt` in ComfyUI's Python environment. It also installs
 **Garment Text Mask (filtered OCR)** from the DSNN De-AI stack directly into
 `custom_nodes/garment_text_mask.py`. Setup checks their node IDs after restart.
+When connecting RapidOCR Detect Text to the garment node, pass the current
+image's detection record or its `detections` array. The detector wraps those
+records in a batch array, even for one image.
+
+The pinned Radiance override sets Pillow's image-size warning threshold to
+250,000,000 pixels when `radiance/film/camera.py` loads.
 
 Keep the default checkboxes selected: **41 resources, approximately 101.3 GB**.
 These include full BF16 KRAST, Krea2 Engineer BF16, Qwen3-VL 8B BF16, the exact
