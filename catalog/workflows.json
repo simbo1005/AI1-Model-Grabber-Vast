@@ -1985,7 +1985,7 @@
         {
           "name": "ComfyUI_LC_MaskMaker_nodes",
           "repo": "https://github.com/lonecatone23/ComfyUI_LC_MaskMaker_nodes.git",
-          "ref": "d5868e871a48ae60651299051af7c25206e77847",
+          "ref": "3b834e4ab049518433171fd63bc8c4b3c1a427b9",
           "install_requirements": true,
           "required_node_types": [
             "LCPersonMask"
