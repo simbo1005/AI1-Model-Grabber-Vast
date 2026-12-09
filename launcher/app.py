@@ -29,7 +29,7 @@ from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
 from launcher.krast_setup import ensure_placeholder
 from launcher.warmup import run_warmup
-from launcher.attention_setup import install_guard, verify_attention
+from launcher.attention_setup import install_guard, install_relay_guard, verify_attention
 from launcher.impact_compat import repair_impact_frontend
 from launcher.node_setup import (
     ensure_system_tools,
@@ -1796,6 +1796,12 @@ class JobController:
 
         if nodes:
             await self._install_custom_nodes(nodes)
+        if any(node.get("name") == "ComfyUI_LC_MaskMaker_nodes" for node in nodes):
+            self.update(stage="installing", message="Checking RelayVSR window attention…")
+            script = install_relay_guard(self.node_directory)
+            code, output = await self.node_run(self.node_python, script)
+            if code:
+                raise RuntimeError("RelayVSR compatibility check failed: " + output[-1000:])
         if model_links:
             self.update(stage="installing", message="Placing custom-node model files…")
             await self._apply_model_links(model_links)

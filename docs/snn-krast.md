@@ -45,6 +45,12 @@ Credentials are never written into source or image layers.
 
 ## Nodes and versions
 
+SNN KRAST setup applies the upstream [RelayVSR window-attention fix](https://github.com/Comfy-Org/comfy-kitchen/pull/377)
+to Comfy Kitchen 0.2.41 and 0.2.42 in ComfyUI's Python environment. A startup
+check reapplies it if that package is reinstalled. Comfy Kitchen 0.2.43 already
+includes the correction. On an existing instance, refresh the launcher and run
+**SNN KRAST → Install selected** to install the check.
+
 The installer pins ComfyUI to `989d93d0d968e704c589ce0146bb18c77f6b50cc` for this
 tile and verifies all **62 distinct node types** referenced by the uploaded graph.
 It installs 16 pinned node packages including KJNodes, BatchFolderTools, Florence2, SAM2,

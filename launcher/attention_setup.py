@@ -32,15 +32,27 @@ NODE_CLASS_MAPPINGS = {}
 
 
 def install_guard(root):
-    root = Path(root).resolve()
-    package = root/'DSNN_Attention_Guard'
+    _install_guard_files(root, 'DSNN_Attention_Guard',
+                         [('prestartup_script.py', PRESTART), ('__init__.py', INIT)])
+
+
+def install_relay_guard(root):
+    source = Path(__file__).with_name('relay_prestartup.py').read_text()
+    package = _install_guard_files(root, 'DSNN_RelayVSR_Compat', [
+        ('prestartup_script.py', source), ('__init__.py', 'NODE_CLASS_MAPPINGS = {}\n'),
+    ])
+    return package / 'prestartup_script.py'
+
+
+def _install_guard_files(root, package_name, files):
+    package = Path(root).resolve() / package_name
     if package.is_symlink():
-        raise RuntimeError('SageAttention guard directory may not be a symlink')
+        raise RuntimeError(f'{package_name} directory may not be a symlink')
     package.mkdir(parents=True, exist_ok=True)
-    for name, data in [('prestartup_script.py', PRESTART), ('__init__.py', INIT)]:
+    for name, data in files:
         path = package/name
         if path.is_symlink() or (path.exists() and path.read_text() != data):
-            raise RuntimeError('An existing SageAttention guard file was modified; preserving it: '+name)
+            raise RuntimeError(f'An existing {package_name} file was modified; preserving it: {name}')
         if not path.exists():
             temporary = path.with_name(name+'.'+uuid4().hex+'.part')
             try:
@@ -49,6 +61,7 @@ def install_guard(root):
                 temporary.replace(path)
             finally:
                 temporary.unlink(missing_ok=True)
+    return package
 
 
 async def verify_attention(url, *, client=None):
