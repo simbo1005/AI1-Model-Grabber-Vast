@@ -24,6 +24,11 @@ CORRECTED = ORIGINAL.replace("key = (q0, size", "key = (q0, q1, size")
 def test_setup_and_restart_repair_reinstalled_dependency(tmp_path, monkeypatch, version):
     script = install_relay_guard(tmp_path / "custom_nodes")
     assert (script.parent / "__init__.py").is_file()
+    photo = script.parent.parent / "DSNN_RelayVSR_Photo"
+    assert (photo / "decoder.py").read_bytes() == (
+        Path(app.__file__).with_name("relay_photo_decode.py").read_bytes()
+    )
+    assert "register()" in (photo / "__init__.py").read_text()
     target = tmp_path / "comfy_kitchen/backends/eager/na.py"
     target.parent.mkdir(parents=True)
     package = SimpleNamespace(version=version, locate_file=tmp_path.joinpath)

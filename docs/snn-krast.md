@@ -51,6 +51,13 @@ check reapplies it if that package is reinstalled. Comfy Kitchen 0.2.43 already
 includes the correction. On an existing instance, refresh the launcher and run
 **SNN KRAST → Install selected** to install the check.
 
+On the pinned ComfyUI revision, SNN KRAST also installs the DSNN full-frame
+photo decoder. Large single-image 4× RelayVSR jobs on CUDA compute each layer's
+conditioning once and release it after use. Attention still uses the entire
+image. Existing LC detail settings and downstream workflow connections apply.
+The ComfyUI log reports `DSNN RelayVSR: full-frame photo decode` when this path
+runs. ComfyUI loads the extension on startup after installation.
+
 The installer pins ComfyUI to `989d93d0d968e704c589ce0146bb18c77f6b50cc` for this
 tile and verifies all **62 distinct node types** referenced by the uploaded graph.
 It installs 16 pinned node packages including KJNodes, BatchFolderTools, Florence2, SAM2,

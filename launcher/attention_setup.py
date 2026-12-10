@@ -41,6 +41,11 @@ def install_relay_guard(root):
     package = _install_guard_files(root, 'DSNN_RelayVSR_Compat', [
         ('prestartup_script.py', source), ('__init__.py', 'NODE_CLASS_MAPPINGS = {}\n'),
     ])
+    decoder = Path(__file__).with_name('relay_photo_decode.py').read_text()
+    _install_guard_files(root, 'DSNN_RelayVSR_Photo', [
+        ('decoder.py', decoder),
+        ('__init__.py', 'from .decoder import register\nregister()\nNODE_CLASS_MAPPINGS = {}\n'),
+    ])
     return package / 'prestartup_script.py'
 
 
