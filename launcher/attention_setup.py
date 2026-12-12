@@ -1,5 +1,6 @@
 """Keep SageAttention safety settings active across ComfyUI Manager restarts."""
 from pathlib import Path
+from hashlib import sha256
 from uuid import uuid4
 import httpx
 
@@ -49,6 +50,11 @@ def install_relay_guard(root):
     return package / 'prestartup_script.py'
 
 
+_PREVIOUS_GUARDS = {
+    ("DSNN_RelayVSR_Photo", "decoder.py"): {"2ade967df647ab4592b8a43baffa3d3c8989a164322de48e0f16b9a31bd81c18"}
+}
+
+
 def _install_guard_files(root, package_name, files):
     package = Path(root).resolve() / package_name
     if package.is_symlink():
@@ -56,16 +62,20 @@ def _install_guard_files(root, package_name, files):
     package.mkdir(parents=True, exist_ok=True)
     for name, data in files:
         path = package/name
-        if path.is_symlink() or (path.exists() and path.read_text() != data):
+        if path.is_symlink():
             raise RuntimeError(f'An existing {package_name} file was modified; preserving it: {name}')
-        if not path.exists():
-            temporary = path.with_name(name+'.'+uuid4().hex+'.part')
-            try:
-                with temporary.open('x') as output:
-                    output.write(data)
-                temporary.replace(path)
-            finally:
-                temporary.unlink(missing_ok=True)
+        old = path.read_bytes() if path.exists() else None
+        if old == data.encode():
+            continue
+        if old is not None and sha256(old).hexdigest() not in _PREVIOUS_GUARDS.get((package_name, name), ()):
+            raise RuntimeError(f'An existing {package_name} file was modified; preserving it: {name}')
+        temporary = path.with_name(name+'.'+uuid4().hex+'.part')
+        try:
+            with temporary.open('xb') as output:
+                output.write(data.encode())
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
     return package
 
 

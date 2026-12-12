@@ -56,3 +56,48 @@ def test_targets_large_cuda_photos_only():
         model.upscale_factor = 4
         model.decode_frame = lambda *args: None  # Unknown third-party override.
         assert not photo._eligible(model, x, image)
+
+
+def test_oom_retries_with_reference_and_preserves_window_edges(monkeypatch):
+    # More than a full attention window high, cropped at right and bottom.
+    # Force both GPU OOM branches deterministically, even on a CPU-only runner.
+    monkeypatch.setattr(model_vsr.RelayFlash, "decode", model_vsr.RelayFlash.decode)
+    monkeypatch.setattr(model_vsr.RelayFlash, "decode_frame", model_vsr.RelayFlash.decode_frame)
+    model = model_vsr.RelayFlash(4, dim=64, num_heads=1, kv_groups=1,
+                                depth=2, hidden_dim=128, head_dim=128).eval()
+    with torch.random.fork_rng(devices=[]), torch.inference_mode():
+        torch.manual_seed(719)
+        for param in model.parameters():
+            param.uniform_(-0.15, 0.15)
+        image = torch.rand(1, 237, 43, 3)
+        z = torch.randn(1, 48, 1, *model_vsr.relay_latent_size(237, 43, 4))
+        ref = model.decode(z, image, detail=0.5)
+        assert photo.install(model_vsr, mm, utils, ops)
+        monkeypatch.setattr(photo, "_eligible", lambda *args: True)
+        decode_in_bands = photo._decode_in_bands
+        sizes = []
+
+        def retry(*args):
+            assert args[2] is image
+            sizes.append(args[-2])
+            if len(sizes) == 1:
+                raise mm.OOM_EXCEPTION("simulated OOM")
+            return decode_in_bands(*args)
+
+        monkeypatch.setattr(photo, "_decode_in_bands", retry)
+        buffer = torch.full_like(ref, torch.nan)
+        with patch.object(photo, "_decode_photo", side_effect=mm.OOM_EXCEPTION("simulated OOM")):
+            result = model.decode(z, image, output_buffer=buffer, detail=0.5)
+        assert sizes == [48, 12]
+        assert result is buffer
+        torch.testing.assert_close(result, ref, rtol=0, atol=2e-6)
+        with patch.object(photo, "_decode_photo", side_effect=ValueError("test error")):
+            with pytest.raises(ValueError, match="test error"):
+                model.decode(z, image)
+        assert sizes == [48, 12]
+        with patch.object(photo, "_decode_photo", side_effect=mm.OOM_EXCEPTION("first")), \
+                patch.object(photo, "_decode_in_bands", side_effect=mm.OOM_EXCEPTION("last")):
+            with pytest.raises(RuntimeError, match="12-row decoding") as exhausted:
+                model.decode(z, image)
+        assert not mm.is_oom(exhausted.value)  # Prevent ComfyUI's reference-dropping retry.
+        assert isinstance(exhausted.value.__cause__, mm.OOM_EXCEPTION)

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import importlib.metadata
 import runpy
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from launcher import app
+from launcher import attention_setup
 from launcher.attention_setup import install_relay_guard
 
 
@@ -18,6 +20,23 @@ ORIGINAL = (
     "        return key\n"
 )
 CORRECTED = ORIGINAL.replace("key = (q0, size", "key = (q0, q1, size")
+
+
+def test_install_updates_known_decoder_and_preserves_local_edits(tmp_path, monkeypatch):
+    root = tmp_path / "custom_nodes"
+    install_relay_guard(root)
+    path = root / "DSNN_RelayVSR_Photo" / "decoder.py"
+    current = path.read_bytes()
+    previous = b"# known release\n"
+    monkeypatch.setitem(attention_setup._PREVIOUS_GUARDS, ("DSNN_RelayVSR_Photo", "decoder.py"),
+                        {hashlib.sha256(previous).hexdigest()})
+    path.write_bytes(previous)
+    install_relay_guard(root)
+    assert path.read_bytes() == current
+    path.write_text("# local edit")
+    with pytest.raises(RuntimeError, match="preserving"):
+        install_relay_guard(root)
+    assert path.read_text() == "# local edit"
 
 
 @pytest.mark.parametrize("version", ["0.2.41", "0.2.42"])
