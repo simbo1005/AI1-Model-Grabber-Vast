@@ -1,5 +1,5 @@
 {
-  "version": 39,
+  "version": 40,
   "workflows": [
     {
       "id": "krea-2-extended",
@@ -2882,6 +2882,573 @@
         "libimage-exiftool-perl",
         "ffmpeg",
         "aria2"
+      ]
+    },
+    {
+      "id": "openjutsu-genjutsu",
+      "title": "Openjutsu-Genjutsu Testing",
+      "description": "OpenJutsu web app + ComfyUI workflows. FLUX.3 and MiniMax H3 with SolarRenderer. Optional Ideogram, Steppe and FastForks. Set HF_TOKEN with FLUX access and expose HTTP 3036. Login instructions in the setup log.",
+      "badge": "TESTING",
+      "accent": "#5271ff",
+      "estimated_size": "81.1 GB",
+      "update_comfyui": true,
+      "comfyui_ref": "0044fea85e9e7d1bfadddbcae4140d52c21fbdcc",
+      "require_sage_attention": true,
+      "system_packages": [
+        "ffmpeg",
+        "libimage-exiftool-perl"
+      ],
+      "files": [
+        {
+          "name": "flux3_image_klein_sd_int8_convrot.safetensors",
+          "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/diffusion_models/flux3-image-klein-int8-convrot.safetensors",
+          "destination": "models/diffusion_models/flux3_image_klein_sd_int8_convrot.safetensors",
+          "auth": "huggingface",
+          "sha256": "847d8933548afd93df4af2cac2498e70891bf28d9dae06d695f536992e168fe2",
+          "size_bytes": 5827874779,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+          "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/09192d1abae1e57e1a2fcbc5b701cd1d9e2abd51/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+          "destination": "models/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors",
+          "auth": "huggingface",
+          "sha256": "cb8cb9b9dcd2569509de755dca54d96fd93a16a7aabfd2f4051f0a144230620f",
+          "size_bytes": 9748113996,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "qwen3vl_4b_fp8_scaled.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/6676014092425d9eb192d4f2974b5f04d5d6ca02/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+          "destination": "models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+          "auth": "none",
+          "sha256": "54bd5144df0bbc25dd6ccadfcb826b521445a1b06ae5a42570bdd2974ca87094",
+          "size_bytes": 5242467968,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "qwen3vl_8b_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/6676014092425d9eb192d4f2974b5f04d5d6ca02/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+          "destination": "models/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+          "auth": "none",
+          "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+          "size_bytes": 9350798360,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "flux2-vae.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/Ideogram-4/resolve/2aa6c75ce6d5fabded0ca4d0f76abbfaf8edc87d/vae/flux2-vae.safetensors",
+          "destination": "models/vae/flux2-vae.safetensors",
+          "auth": "none",
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "size_bytes": 336211292,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+          "destination": "models/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+          "auth": "none",
+          "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+          "size_bytes": 20970379616,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "minimax_h3_video_vae_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+          "destination": "models/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+          "auth": "none",
+          "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+          "size_bytes": 2811065184,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "minimax_h3_audio_vae_fp32.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "destination": "models/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "auth": "none",
+          "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+          "size_bytes": 605254808,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "qwen3vl_32b_minimax_h3_int4_convrot.safetensors",
+          "url": "https://huggingface.co/Merserk/MiniMax-H3-INT4-ConvRot/resolve/3c167bc916cab6cf3b85b9e3769952757ebb2e5d/qwen3vl_32b_minimax_h3_int4_convrot.safetensors",
+          "destination": "models/text_encoders/qwen3vl_32b_minimax_h3_int4_convrot.safetensors",
+          "auth": "none",
+          "sha256": "4389571ab5db4180bcae33d13d07855319530f60a85ab0f1061379401a8ef66c",
+          "size_bytes": 14952506624,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
+          "url": "https://huggingface.co/Kijai/MiniMax-H3-experimental/resolve/43680538b2fc75274b1852b41b1e9cc7956b5dfb/loras/minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
+          "destination": "models/loras/minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors",
+          "auth": "none",
+          "sha256": "ddfdd94f4c9a0f32bf3649bb8e98ca20db572e4db6bcd9cca546a5b33ea32d11",
+          "size_bytes": 366647000,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "solarrenderer_4step_lora.safetensors",
+          "url": "https://huggingface.co/Enderfga/SolarRenderer/resolve/c5512be825f297ed8db390cbeda0289fb0c24779/solarrenderer_4step_lora.safetensors",
+          "destination": "models/loras/solarrenderer_4step_lora.safetensors",
+          "auth": "none",
+          "sha256": "26494ad0c9acafe61926e4a2203b16e3c616eabf87f0b35875bfc8f57789a4fe",
+          "size_bytes": 4150865664,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "solarrenderer_control_lora.safetensors",
+          "url": "https://huggingface.co/Enderfga/SolarRenderer/resolve/c5512be825f297ed8db390cbeda0289fb0c24779/solarrenderer_control_lora.safetensors",
+          "destination": "models/loras/solarrenderer_control_lora.safetensors",
+          "auth": "none",
+          "sha256": "bbd1b3cb01f59e5ead1a195341c0ecf44a1a8e02b3b26ccccd50c5f826f7ffe4",
+          "size_bytes": 4150865632,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "sam3.1_multiplex_fp16.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/7bb8374780a725b4353ed31f3a9395c9742b5621/checkpoints/sam3.1_multiplex_fp16.safetensors",
+          "destination": "models/checkpoints/sam3.1_multiplex_fp16.safetensors",
+          "auth": "none",
+          "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03",
+          "size_bytes": 1745546848,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "face_yolov8m.pt",
+          "url": "https://huggingface.co/Bingsu/adetailer/resolve/53cc19de382014514d9d4038601d261a7faa9b7b/face_yolov8m.pt",
+          "destination": "models/ultralytics/bbox/face_yolov8m.pt",
+          "auth": "none",
+          "sha256": "717923c19b3f4bbf5250b728f1fa6b2cb72a33aed1d236ea9caf0e21ad943e5f",
+          "size_bytes": 52026019,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "person_yolov8m-seg.pt",
+          "url": "https://huggingface.co/Bingsu/adetailer/resolve/53cc19de382014514d9d4038601d261a7faa9b7b/person_yolov8m-seg.pt",
+          "destination": "models/ultralytics/segm/person_yolov8m-seg.pt",
+          "auth": "none",
+          "sha256": "c8ab26f517173b1fe8342d336a09f443eb61cb08dcbfc78d53fff4c2547ae81e",
+          "size_bytes": 54827683,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "sam_vit_b_01ec64.pth",
+          "url": "https://huggingface.co/datasets/Gourieff/ReActor/resolve/e04ae4d9e29f5679dab29f66cee15a8f8fe118b7/models/sams/sam_vit_b_01ec64.pth",
+          "destination": "models/sams/sam_vit_b_01ec64.pth",
+          "auth": "none",
+          "sha256": "ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912",
+          "size_bytes": 375042383,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "w600k_r50.onnx",
+          "url": "https://huggingface.co/immich-app/buffalo_l/resolve/d09715916a0778919a770c343533641e250b8699/recognition/model.onnx",
+          "destination": "models/insightface/models/buffalo_l/w600k_r50.onnx",
+          "auth": "none",
+          "sha256": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
+          "size_bytes": 174383860,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "det_10g.onnx",
+          "url": "https://huggingface.co/immich-app/buffalo_l/resolve/d09715916a0778919a770c343533641e250b8699/detection/model.onnx",
+          "destination": "models/insightface/models/buffalo_l/det_10g.onnx",
+          "auth": "none",
+          "sha256": "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91",
+          "size_bytes": 16923827,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "metric_depth_vit_small_800k.pth",
+          "url": "https://huggingface.co/JUGGHM/Metric3D/resolve/80d2d1410afb4b23cd9d18c6be9144483d4b70b6/metric_depth_vit_small_800k.pth",
+          "destination": "models/annotators/JUGGHM/Metric3D/metric_depth_vit_small_800k.pth",
+          "auth": "none",
+          "sha256": "b34b2a2be9148054991cef7e417930e1320602ba7bc503b0ee4e7888543728f6",
+          "size_bytes": 150120967,
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "solarrenderer_4step_lora_rank64.safetensors",
+          "url": "https://huggingface.co/mdevoz/SolarRendererRank64/resolve/984a10b7c167bbb94614f9644d5fedbb93a8c6e6/solarrenderer_4step_lora_rank64.safetensors",
+          "destination": "models/loras/solarrenderer_4step_lora_rank64.safetensors",
+          "auth": "none",
+          "sha256": "3ad1a6593813499bc351822062cc5f0b35ec761c69110614b2d2ccd7d34ae3e8",
+          "size_bytes": 691873992,
+          "parallel": true,
+          "default_selected": false,
+          "option": "rank64"
+        },
+        {
+          "name": "solarrenderer_control_lora_rank64.safetensors",
+          "url": "https://huggingface.co/mdevoz/SolarRendererRank64/resolve/984a10b7c167bbb94614f9644d5fedbb93a8c6e6/solarrenderer_control_lora_rank64.safetensors",
+          "destination": "models/loras/solarrenderer_control_lora_rank64.safetensors",
+          "auth": "none",
+          "sha256": "5ab559206030075e268b788547b9f3e420e6d96a4711a8f58a8fc7744c01365f",
+          "size_bytes": 691873968,
+          "parallel": true,
+          "default_selected": false,
+          "option": "rank64"
+        },
+        {
+          "name": "ideogram_4.6_int8_convrot.safetensors",
+          "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+          "destination": "models/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+          "auth": "huggingface",
+          "sha256": "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af",
+          "size_bytes": 9588217306,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ideogram"
+        },
+        {
+          "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+          "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+          "destination": "models/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+          "auth": "huggingface",
+          "sha256": "6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0",
+          "size_bytes": 840052936,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ideogram"
+        },
+        {
+          "name": "ayvae_2d.safetensors",
+          "url": "https://huggingface.co/TensorForger/AyVAE-2D/resolve/7e98b5c01cb1a531032fcfabab90b5a4e44740fd/ayvae_2d.safetensors",
+          "destination": "models/vae/ayvae_2d.safetensors",
+          "auth": "none",
+          "sha256": "a11885cc512098dccb8320ca52ae1e77c26775cf0dfed03bc5d0c9a6de08c927",
+          "size_bytes": 363890612,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ayvae"
+        },
+        {
+          "name": "steppe_flux_2_to_ayvae_2d_100M_1step.safetensors",
+          "url": "https://huggingface.co/TensorForger/Steppe-Flux.2-to-AyVAE-2D/resolve/e81f3ae4a7eff5f69e19c76d87eb3fe6828b8d06/steppe_flux_2_to_ayvae_2d_100M_1step.safetensors",
+          "destination": "models/latent_translate_models/steppe_flux_2_to_ayvae_2d_100M_1step.safetensors",
+          "auth": "none",
+          "sha256": "d55bf07483d7a171aaf1e254870b017891288c400dd5f4b6750c5b30e9bec747",
+          "size_bytes": 204502272,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ayvae"
+        },
+        {
+          "name": "steppe_h3_video_259M_4step.safetensors",
+          "url": "https://huggingface.co/TensorForger/Steppe-H3-Video/resolve/0a66a15bbbf78fccf71760bfbf877f4a55c7405b/steppe_h3_video_259M_4step.safetensors",
+          "destination": "models/latent_upscale_models/steppe_h3_video_259M_4step.safetensors",
+          "auth": "none",
+          "sha256": "1cf8f2460b16106a50d7d87d0640bc1f5e0c6a74612ce6e9a2f11dada689d31c",
+          "size_bytes": 519826696,
+          "parallel": true,
+          "default_selected": false,
+          "option": "steppe_video"
+        },
+        {
+          "name": "metric_depth_vit_large_800k.pth",
+          "url": "https://huggingface.co/JUGGHM/Metric3D/resolve/80d2d1410afb4b23cd9d18c6be9144483d4b70b6/metric_depth_vit_large_800k.pth",
+          "destination": "models/annotators/JUGGHM/Metric3D/metric_depth_vit_large_800k.pth",
+          "auth": "none",
+          "sha256": "15328ffc42b528b95f188687418f6f03b3f123eb34ccdbd686c112abbea6d972",
+          "size_bytes": 1647972663,
+          "parallel": true,
+          "default_selected": false,
+          "option": "fastforks"
+        }
+      ],
+      "custom_nodes": [
+        {
+          "name": "SolarRenderer",
+          "repo": "https://github.com/Enderfga/SolarRenderer.git",
+          "ref": "fa8e6f18695552c9d9a999996b7d44db2cf11d69",
+          "install_requirements": true,
+          "required_node_types": [
+            "SolarRendererModel",
+            "SolarRendererLoraLoader",
+            "SolarRendererConditioning",
+            "SolarRendererSigmas"
+          ]
+        },
+        {
+          "name": "ComfyUI-Steppe",
+          "repo": "https://github.com/tensorforger/ComfyUI-Steppe.git",
+          "ref": "b84be942ad26134ab5bcd61d576b9fa9a305a079",
+          "install_requirements": true,
+          "required_node_types": [
+            "SteppeLoadAyVAE",
+            "SteppeAyVAEDecode",
+            "SteppeLoadTranslator",
+            "SteppeTranslateLatent",
+            "SteppeLoadUpscaler",
+            "SteppeUpscaleLatent"
+          ]
+        },
+        {
+          "name": "ComfyUI-MiniMaxH3-Context-Loop",
+          "repo": "https://github.com/ethanfel/ComfyUI-MiniMaxH3-Context-Loop.git",
+          "ref": "43afeffcc570beb5f7382593e79e4b211c7e02f6",
+          "install_requirements": true,
+          "required_node_types": [
+            "MiniMaxH3GenerationProfile",
+            "MiniMaxH3SourceTimeline",
+            "MiniMaxH3ChainPlanModern",
+            "MiniMaxH3ChainLoopStart",
+            "MiniMaxH3ChainCurrent",
+            "MiniMaxH3ChainContext",
+            "MiniMaxH3ChainSegmentSave",
+            "MiniMaxH3ChainReview",
+            "MiniMaxH3ChainLoopEnd",
+            "MiniMaxH3ChainAssemble",
+            "MiniMaxH3ContexLoopMaskSlice",
+            "MiniMaxH3ContexMaskedTarget",
+            "MiniMaxH3ContexMaskGridPreview",
+            "MiniMaxH3LoopTrim"
+          ]
+        },
+        {
+          "name": "ComfyUI-Fantastic-MiniMaxH3-PromptBuilder",
+          "repo": "https://github.com/Adudeguyman/ComfyUI-Fantastic-MiniMaxH3-PromptBuilder.git",
+          "ref": "22e719fe89336c628383363182a4da3cb58d4f9b",
+          "install_requirements": true,
+          "required_node_types": [
+            "MiniMaxH3FantasticVideoEditLatent"
+          ]
+        },
+        {
+          "name": "ComfyUI-KJNodes",
+          "repo": "https://github.com/kijai/ComfyUI-KJNodes.git",
+          "ref": "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
+          "install_requirements": true,
+          "required_node_types": [
+            "GrowMaskWithBlur",
+            "ImageAndMaskPreview",
+            "VRAM_Debug"
+          ]
+        },
+        {
+          "name": "comfyui_controlnet_aux",
+          "repo": "https://github.com/Fannovel16/comfyui_controlnet_aux.git",
+          "ref": "31f5a0558a8453ba1305d5fc10b4f75ed8f82b7c",
+          "install_requirements": true,
+          "required_node_types": [
+            "Metric3D-NormalMapPreprocessor"
+          ]
+        },
+        {
+          "name": "ComfyUI-VideoHelperSuite",
+          "repo": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git",
+          "ref": "079c7abc852394afeec2f516696b13372e23fb35",
+          "install_requirements": true,
+          "required_node_types": [
+            "VHS_LoadVideo",
+            "VHS_SelectEveryNthImage",
+            "VHS_VideoCombine"
+          ]
+        },
+        {
+          "name": "comfyui-h3-oneclick-swap",
+          "repo": "https://github.com/D3voz/comfyui-h3-oneclick-swap.git",
+          "ref": "e44a56e92920000e675d14be484aea0d7498d63e",
+          "install_requirements": true,
+          "required_node_types": [
+            "H3OneClickSwapPlan",
+            "H3AdvancedSwapPlan",
+            "H3ObjectSwapPlan",
+            "H3ObjectPlacementMask",
+            "H3AddFitCheck",
+            "H3AddMovingArea",
+            "H3PaintedEditArea",
+            "H3SoundtrackOrSilence",
+            "H3SourceSlice",
+            "H3PeopleMask",
+            "H3GreyMannequins",
+            "H3ClipShots",
+            "H3FillShots",
+            "H3TrackCrops",
+            "H3TrackRoles",
+            "H3RoleMask",
+            "H3SubjectPrompt",
+            "H3MontagePeople",
+            "H3MontageTracks",
+            "H3MontagePicks",
+            "H3MontagePlan",
+            "H3MontagePass",
+            "H3FaceChunks",
+            "H3FaceJoin"
+          ]
+        },
+        {
+          "name": "ComfyUI-H3-FaceRefine",
+          "repo": "https://github.com/Carasibana/ComfyUI-H3-FaceRefine.git",
+          "ref": "9b4a7c13493272b2341d57d28739686a11f891e8",
+          "install_requirements": true,
+          "required_node_types": [
+            "H3FaceTrackCrop",
+            "H3FaceMaskSAM",
+            "H3FaceStitch"
+          ]
+        },
+        {
+          "name": "ComfyUI-Impact-Pack",
+          "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git",
+          "ref": "9e2d41da75c185bf7638f860d5d004035f378e9b",
+          "install_requirements": true,
+          "required_node_types": [
+            "SAMLoader"
+          ]
+        },
+        {
+          "name": "comfyui-image-detail-contrast",
+          "repo": "https://github.com/D3voz/comfyui-image-detail-contrast.git",
+          "ref": "485a5e246424ce012b998862b45f06d21e8d63b2",
+          "install_requirements": true,
+          "required_node_types": [
+            "ImageDetailContrast"
+          ]
+        },
+        {
+          "name": "Orion4D_FXMax",
+          "repo": "https://github.com/orion4d/Orion4D_FXMax.git",
+          "ref": "7048e8423ad7d1a6a52119d0d4870c2b7fc2885f",
+          "install_requirements": true,
+          "required_node_types": [
+            "Orion4D_FXMax_DCTLToneMapper"
+          ]
+        },
+        {
+          "name": "comfyui-websocket-reconnect-fix",
+          "repo": "https://github.com/D3voz/comfyui-websocket-reconnect-fix.git",
+          "ref": "12b5fdf38e8bdbf8a560b9196561244bf65621f4",
+          "install_requirements": true,
+          "required_node_types": [
+            "/websocket_reconnect_fix"
+          ]
+        },
+        {
+          "name": "ComfyUI-Spectrum-MiniMax-H3",
+          "repo": "https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3.git",
+          "ref": "7df883bb2361b7884ad789e97effd1dc37c8963a",
+          "install_requirements": true,
+          "required_node_types": [
+            "SpectrumApplyMiniMaxH3"
+          ]
+        },
+        {
+          "name": "Bond-Node-Suite",
+          "repo": "https://github.com/bondngn-studios/Bond-Node-Suite.git",
+          "ref": "8d2f6ce3abd471442bfd6785226154ec605aea0a",
+          "install_requirements": true,
+          "required_node_types": [
+            "PromptJSONSelector",
+            "BatchIntPick",
+            "BatchStringPick",
+            "BondPromptArrayIterator",
+            "CartesianIndexDriverImg",
+            "CartesianIndexDriverImgPrmpt",
+            "RangeStepper",
+            "BondSwitch2to1",
+            "BondSwitch1to2",
+            "BondLoadImage",
+            "BondLoadImageFromPath",
+            "BondLoadVideoFromPath",
+            "BondLoadVideo",
+            "BondBatchImageLoader",
+            "BondShowText",
+            "BondReadMetadata",
+            "BondStripMetadata",
+            "BondGlobalMetadataSettings",
+            "BondSaveWithCustomMetadata",
+            "BondSaveVideoWithMetadata",
+            "BondText",
+            "BondTextConcatenate",
+            "BondSaveTextFile",
+            "BondBatchAudioLoader",
+            "BondResolution",
+            "BondBigNumber"
+          ]
+        }
+      ],
+      "required_core_node_types": [
+        "AudioAdjustVolume",
+        "BasicGuider",
+        "BasicScheduler",
+        "BatchImagesNode",
+        "BlockSparseAttention",
+        "CLIPLoader",
+        "CLIPTextEncode",
+        "CheckpointLoaderSimple",
+        "ComfyMathExpression",
+        "ComfySwitchNode",
+        "ConditioningZeroOut",
+        "EmptyFlux2LatentImage",
+        "GetImageSize",
+        "Ideogram46MagicPrompt",
+        "Ideogram46Snapback",
+        "Ideogram4Scheduler",
+        "ImageBatch",
+        "ImageBlur",
+        "ImageFromBatch",
+        "ImageScale",
+        "ImageScaleToMaxDimension",
+        "ImageScaleToTotalPixels",
+        "ImageStitch",
+        "KSampler",
+        "KSamplerSelect",
+        "LTXVSeparateAVLatent",
+        "LoadImage",
+        "LoraLoader",
+        "LoraLoaderModelOnly",
+        "MaskComposite",
+        "MiniMaxH3ReferenceToVideo",
+        "MiniMaxH3SigmaShift",
+        "ModelAttentionBackend",
+        "PreviewAny",
+        "PreviewImage",
+        "PrimitiveBoolean",
+        "PrimitiveStringMultiline",
+        "RandomNoise",
+        "ReferenceMultiLatent",
+        "SAM3_TrackToMask",
+        "SAM3_VideoTrack",
+        "SamplerCustomAdvanced",
+        "SaveImage",
+        "StringConcatenate",
+        "TextGenerate",
+        "TrimAudioDuration",
+        "UNETLoader",
+        "VAEDecode",
+        "VAEDecodeAudio",
+        "VAEDecodeTiled",
+        "VAEEncode",
+        "VAELoader"
+      ],
+      "model_links": [
+        {
+          "source": "models/annotators/JUGGHM/Metric3D/metric_depth_vit_small_800k.pth",
+          "destination": "custom_nodes/comfyui_controlnet_aux/ckpts/JUGGHM/Metric3D/metric_depth_vit_small_800k.pth"
+        }
       ]
     }
   ]

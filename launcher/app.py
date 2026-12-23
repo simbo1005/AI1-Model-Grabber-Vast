@@ -8,7 +8,7 @@ import re
 import shutil
 import sys
 import time
-from contextlib import nullcontext
+from contextlib import asynccontextmanager, nullcontext
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from launcher import mirrors
+from launcher import mirrors, openjutsu
 from launcher.runtime_profiles import RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
@@ -524,6 +524,8 @@ def public_catalog() -> dict[str, Any]:
             "name": str(file_spec.get("name") or PurePosixPath(destination).name),
             "category": category,
             "category_label": category_labels.get(category, "Supporting resources"),
+            **({"option": file_spec["option"], "category": file_spec["option"],
+                "category_label": openjutsu.OPTIONS[file_spec["option"]]} if file_spec.get("option") else {}),
             "size_bytes": max(0, int(file_spec.get("size_bytes", 0))),
             "selected_by_default": file_spec.get("default_selected", True) is not False,
         }
@@ -569,6 +571,10 @@ def workflow_with_selected_resources(
         if unknown:
             raise HTTPException(status_code=400, detail="Unknown workflow resource selected.")
 
+    for option in {spec["option"] for spec in files if spec.get("option")}:
+        group = {path for path, spec in available.items() if spec.get("option") == option}
+        if group & selected and not group <= selected:
+            raise HTTPException(status_code=400, detail=f"Select the complete {option} option.")
     plan = dict(workflow)
     plan["files"] = [
         item for item in files if str(item.get("destination", "")) in selected
@@ -599,6 +605,13 @@ def vast_public_url(internal_port: int) -> str:
         "https" if https_enabled else "http"
     )
     return f"{scheme}://{public_host}:{public_port}"
+
+
+def openjutsu_public_url() -> str:
+    explicit = os.getenv("OPENJUTSU_PUBLIC_URL", "").strip()
+    if explicit.startswith(("https://", "http://")):
+        return explicit.rstrip("/")
+    return vast_public_url(3036)
 
 
 def comfy_public_url() -> str:
@@ -1487,6 +1500,8 @@ class JobController:
                         ) from exc
                     self.add_warning(f"Automatic ComfyUI restart: {exc}")
                 checks = list(workflow.get("custom_nodes", []))
+                if workflow["id"] == openjutsu.ID and "fastforks" in openjutsu.selected(workflow):
+                    checks.append({"name": "FastForks", "required_node_types": ["DSNNFastForksNormals"]})
                 if workflow.get("required_core_node_types"):
                     checks.append({"name": "ComfyUI core",
                                    "required_node_types": workflow["required_core_node_types"],
@@ -1494,6 +1509,11 @@ class JobController:
                 await self._verify_custom_nodes(checks)
                 if workflow.get("require_sage_attention"):
                     await verify_attention(COMFYUI_LOCAL_URL)
+                if workflow["id"] == openjutsu.ID:
+                    self.update(stage="starting", message="Checking the OpenJutsu login and local proxy…")
+                    await openjutsu.services.start(
+                        COMFYUI_DIR, COMFYUI_LOCAL_URL, workflow, self.check_cancelled
+                    )
                 if workflow.get("warmup_profile"):
                     if os.getenv("LAUNCHER_WARMUP", "1").lower() in {"0", "false", "off"}:
                         self.state.warmup_status = "disabled"
@@ -1516,10 +1536,11 @@ class JobController:
                             self.add_warning("Automatic warmup: "+str(exc))
 
             warning_count = len(self.state.warnings)
+            login = openjutsu.services.login if workflow.get("id") == openjutsu.ID and not is_demo else ""
             self.update(
                 status="complete",
                 stage="complete",
-                message=(
+                message=login or (
                     f"Setup finished with {warning_count} skipped "
                     f"{'item' if warning_count == 1 else 'items'}. Review the warning"
                     f"{'' if warning_count == 1 else 's'} below."
@@ -1700,7 +1721,17 @@ class JobController:
 
     async def _install_workflow(self, workflow: dict[str, Any]) -> None:
         if workflow.get("require_sage_attention") and not Path("/opt/dsnn-attention/build.json").is_file():
-            raise RuntimeError("This SNN KRAST update requires the new SageAttention image (Vast 1.4-test / RunPod 2.4-test). Updating launcher files alone cannot add compiled CUDA kernels.")
+            raise RuntimeError("This workflow requires the new SageAttention image (Vast 1.4-test / RunPod 2.4-test). Updating launcher files alone cannot add compiled CUDA kernels.")
+        if workflow.get("id") == openjutsu.ID:
+            root = openjutsu.installation(COMFYUI_DIR)
+            root.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+            openjutsu.password(root)
+            if not huggingface_token() and any(
+                f.get("auth") == "huggingface" and not safe_destination(f["destination"]).is_file()
+                for f in workflow.get("files", [])
+            ):
+                raise RuntimeError("Set HF_TOKEN with FLUX.3 access in the template. "
+                                   "Ideogram also needs access when selected.")
         self.isolated = workflow.get("runtime_profile") == ISOLATED_PROFILE
         if self.isolated:
             if not runtime_controller.feature.is_file():
@@ -1805,6 +1836,8 @@ class JobController:
         if model_links:
             self.update(stage="installing", message="Placing custom-node model files…")
             await self._apply_model_links(model_links)
+        if workflow.get("id") == openjutsu.ID:
+            await openjutsu.prepare(self, workflow, COMFYUI_DIR)
         if workflow.get("prepare_krast_placeholder"):
             self.update(stage="installing", message="Preparing the reference-image input…")
             await ensure_placeholder(COMFYUI_LOCAL_URL)
@@ -2351,6 +2384,11 @@ class JobController:
                 response = await client.get(f"{COMFYUI_LOCAL_URL}/object_info")
                 response.raise_for_status()
                 registry = response.json()
+                if any(n["name"] == "comfyui-websocket-reconnect-fix" for n in nodes):
+                    # This pack registers a health route instead of a node class.
+                    probe = await client.get(f"{COMFYUI_LOCAL_URL}/websocket_reconnect_fix")
+                    if probe.status_code == 200 and probe.json() == {} and isinstance(registry, dict):
+                        registry["/websocket_reconnect_fix"] = {}
             if not isinstance(registry, dict) or not registry:
                 raise ValueError("ComfyUI returned an empty node registry")
         except (httpx.HTTPError, ValueError) as exc:
@@ -2413,7 +2451,18 @@ comfy_service_controller = ComfyServiceController()
 controller = JobController()
 custom_model_controller = CustomModelController()
 custom_node_controller = CustomNodeController()
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    try:
+        yield
+    finally:
+        await openjutsu.services.stop()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="dsnn Model Grabber",
     version="1.6.0",
     docs_url=None,
@@ -2459,7 +2508,11 @@ async def catalog() -> dict[str, Any]:
 
 @app.get("/api/status")
 async def status() -> dict[str, Any]:
-    return controller.state.export()
+    state = controller.state.export()
+    if openjutsu.services.active():
+        state["openjutsu_url"] = openjutsu_public_url()
+        state["openjutsu_ready"] = True
+    return state
 
 
 @app.get("/api/diagnostics")

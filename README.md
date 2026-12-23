@@ -296,3 +296,45 @@ Original Civitai catalog URLs can also be used as keys. Catalog downloads retain
 By default the app does not send HF/Civitai access tokens to third-party mirrors, including tokens cached by the HF CLI. Public copies work without them. For private/gated downloads through a mirror you trust, explicitly set `DSNN_MIRROR_SEND_TOKENS=1`; that forwards the applicable HF/Civitai credentials to the selected mirror. GitHub bootstrap/proxy downloads are public-only and do not forward your GitHub token. Mirrors do not grant access to gated models.
 
 The switch affects new download requests immediately. Restart ComfyUI to apply the HF endpoint to node-initiated automatic downloads; normal workflow setup already restarts it. Node code that hardcodes other download servers, PyPI/apt availability, GHCR image pulling before the app starts, and regional mirror reachability are separate dependencies. Local checks verify routing and small public files, not China bandwidth or GPU generation.
+
+## Openjutsu-Genjutsu Testing
+
+The new card installs the [OpenJutsu web app](https://github.com/D3voz/openjutsu/tree/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26)
+and ComfyUI API graphs. It uses the native SageAttention 2.2 image, pins a compatible
+ComfyUI revision and restarts ComfyUI. Use a fresh instance to avoid interrupting jobs or
+changing an existing ComfyUI checkout. Keep `LAUNCHER_AUTO_UPDATE=1` and
+`LAUNCHER_GITHUB_REF=main`. Budget 81.1 GB for default weights or 95.7 GB with all
+options, plus space for ComfyUI, dependencies, temporary files, source videos and outputs.
+
+1. Add **`-p 3036:3036`** to the Vast template. For Basic login use an HTTPS tunnel to port 3036 and set `OPENJUTSU_PUBLIC_URL` to the tunnel URL. The direct Vast port may be plain HTTP. Keep the local API proxy on 127.0.0.1:8189 private.
+2. Set `HF_TOKEN` in the template after accepting [FLUX.3 Klein](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy)
+   access. For the optional [Ideogram 4.6 editor](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy)
+   request access with the same account. Model licenses apply separately.
+3. Set `OPENJUTSU_PASSWORD` (12 or more characters), or use the terminal command
+   shown after setup to read the generated password. Keep credentials out of Git.
+4. Select the card and install. The launcher checks node registration, SageAttention,
+   the local proxy and the login challenge before it offers **OpenJutsu**.
+   Sign in as `openjutsu`. Go to **Object swap → From picture** and review the
+   prepared image before rendering. In ComfyUI open the Openjutsu-Genjutsu Testing
+   workflow folder and replace sample input filenames. Local edits are preserved.
+5. The web services run with the launcher. After a container restart, select the
+   same options and install again to verify existing files and restart the services.
+   The compiled web app is reused for the same version.
+
+FLUX.3, the original decoder and Metric3D Small are the defaults. The web app offers
+these changes in **From picture** when the corresponding resources are selected.
+
+- Ideogram 4.6 uses Magic Prompt, the original Qwen encoder for conditioning,
+  reference latents and Snapback. FLUX.3 remains available.
+- [Steppe](https://github.com/tensorforger/ComfyUI-Steppe) can translate the preview
+  latent to AyVAE. It can change fine details. H3 can upscale 2×, raise 24 to 48 fps
+  or combine both. Tiled decode still needs extra memory. Temporal output is roughly
+  0.1 seconds shorter due to H3's frame grid.
+- [FastForks 0.5](https://github.com/kleinicke/fastforks/tree/v0.5.0) is optional for
+  Metric3D Large motion normals. Select it in the grabber, then choose it under
+  **Motion guide**. It changes the guidance model. Check the original Metric3D
+  weight terms before any commercial use. Speed depends on hardware and clip size.
+- SolarRenderer offers an optional pair of Rank 64 LoRAs.
+- H3 attention defaults to SageAttention 2.2. PyTorch SDPA is available for comparison.
+  Sol-Attn and Spark-Attn are experimental sparse options. They can change results and
+  fall back to dense attention for unsupported layers or short sequences.

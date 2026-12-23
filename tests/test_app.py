@@ -72,8 +72,8 @@ def test_health_and_public_catalog() -> None:
         response = client.get("/api/catalog")
         assert response.status_code == 200
         workflows = response.json()["workflows"]
-        assert len(workflows) == 10
-        assert sum(not item.get("disabled", False) for item in workflows) == 10
+        assert len(workflows) == 11
+        assert sum(not item.get("disabled", False) for item in workflows) == 11
         assert "files" not in workflows[0]
         assert "custom_nodes" not in workflows[0]
         assert "url" not in workflows[0]
@@ -149,6 +149,7 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
         "darkdesire-h3",
         "minimax-h3-v2",
         "krea2-pro",
+        "openjutsu-genjutsu",
     ]
     assert {
         "image-generation",

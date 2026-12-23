@@ -1,0 +1,301 @@
+diff --git a/app/api/models/route.ts b/app/api/models/route.ts
+index 440a4e5..2d6ec5f 100644
+--- a/app/api/models/route.ts
++++ b/app/api/models/route.ts
+@@ -9,7 +9,10 @@ export async function GET(request: Request) {
+   const denied = apiAccess(request);
+   if (denied) return denied;
+   try {
+-    return NextResponse.json(await listModels());
++    return NextResponse.json({ ...await listModels(), options: {
++      ideogram: process.env.DSNN_IDEOGRAM === "1", ayvae: process.env.DSNN_AYVAE === "1",
++      steppe: process.env.DSNN_STEPPE_VIDEO === "1", fastforks: process.env.DSNN_FASTFORKS === "1"
++    } });
+   } catch {
+     // Empty lists turn the pickers into text fields.
+     return NextResponse.json({ models: [], loras: [], textEncoders: [], vaes: [], error: MODELS_UNAVAILABLE }, { status: 502 });
+diff --git a/app/api/picture/route.ts b/app/api/picture/route.ts
+index 4cb6a11..11a3fd8 100644
+--- a/app/api/picture/route.ts
++++ b/app/api/picture/route.ts
+@@ -1,3 +1,4 @@
++import { attention, enhanceVideo, ideogram, previewDecode } from "../../../lib/dsnn.ts";
+ import { randomUUID } from "node:crypto";
+ import { openAsBlob } from "node:fs";
+ import { readFile } from "node:fs/promises";
+@@ -102,7 +103,7 @@ export async function POST(request: Request) {
+         return Response.json({ id: result.prompt_id }, { status: 202 });
+       }
+       let settings: PictureVideoSettings;
+-      try { settings = parsePictureVideoSettings(body.settings ?? { ...DEFAULT_PICTURE_VIDEO, seed: source["19"].inputs.seed }); }
++      try { settings = parsePictureVideoSettings(body.settings ?? { ...DEFAULT_PICTURE_VIDEO, seed: source["19"].inputs.seed ?? source["19"].inputs.noise_seed }); }
+       catch (error) { throw new HttpError(400, (error as Error).message); }
+       const available = await listModels();
+       if (!available.models.includes(settings.model)) throw new HttpError(400, "Choose a video model ComfyUI has.");
+@@ -127,6 +128,14 @@ export async function POST(request: Request) {
+       graph["1"].inputs.skip_first_frames = source["1"].inputs.skip_first_frames;
+       applyPictureVideoSettings(graph, settings, Number(source["3"].inputs.width), Number(source["3"].inputs.height));
+       if (typeof body.description === "string") applyDescription(graph, body.description);
++      attention(graph, body.attention);
++      if (body.fastforks === true) {
++        if (process.env.DSNN_FASTFORKS !== "1") throw new HttpError(400, "Install the FastForks option in the grabber.");
++        graph["32"] = { class_type: "DSNNFastForksNormals", inputs: { image: graph["32"].inputs.image } };
++      }
++      if (body.steppe && body.steppe !== "off" && process.env.DSNN_STEPPE_VIDEO !== "1")
++        throw new HttpError(400, "Install the Steppe H3 video option in the grabber.");
++      enhanceVideo(graph, body.steppe);
+       graph["63"]._meta = { title: RENDERED };
+       const keep = new Set<string>();
+       function visit(id: string) {
+@@ -153,6 +162,12 @@ export async function POST(request: Request) {
+       const extension = video.name.match(/\.(mp4|mov|mkv|webm|avi)$/i)?.[0];
+       const pictureExtension = character?.name.match(/\.(png|jpe?g|webp)$/i)?.[0];
+       if (!extension || character && !pictureExtension) throw new HttpError(400, "Choose a supported video and PNG, JPEG or WebP picture.");
++      const editor = form.get("editor") ?? "flux";
++      if (editor !== "flux" && editor !== "ideogram") throw new HttpError(400, "Unknown preview editor.");
++      if (editor === "ideogram" && process.env.DSNN_IDEOGRAM !== "1")
++        throw new HttpError(400, "Install Ideogram 4.6 and Magic Prompt in the grabber.");
++      if (form.get("decoder") === "ayvae" && process.env.DSNN_AYVAE !== "1")
++        throw new HttpError(400, "Install the AyVAE and translator in the grabber.");
+       graph = await template("prepare");
+       const prompt = form.get("prompt");
+       if (typeof prompt === "string" && prompt.trim()) graph["6"].inputs.value = prompt;
+@@ -163,8 +178,10 @@ export async function POST(request: Request) {
+       if (character) graph["4"].inputs.image = await uploadFile(await openAsBlob(character.path), pictureExtension!.toLowerCase());
+       graph["19"].inputs.seed = seed;
+       graph["21"]._meta = { title: PREPARED };
+-      if (ownPerson) applyFrameRelight(graph, lit, denoise);
++      if (editor === "ideogram") graph = ideogram(graph, ownPerson, lit);
++      else if (ownPerson) applyFrameRelight(graph, lit, denoise);
+       else if (lit) applyRelight(graph, lit);
++      previewDecode(graph, String(form.get("decoder") ?? "native"));
+     }
+     const result = await (await comfy("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: graph }) })).json();
+     return Response.json({ id: result.prompt_id }, { status: 202 });
+diff --git a/components/from-picture.tsx b/components/from-picture.tsx
+index 0633aff..47a8df8 100644
+--- a/components/from-picture.tsx
++++ b/components/from-picture.tsx
+@@ -22,6 +22,12 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+   const [duration, setDuration] = useState(0);
+   const player = useRef<HTMLVideoElement>(null);
+   const [seed, setSeed] = useState(0);
++  const [editor, setEditor] = useState("flux");
++  const [decoder, setDecoder] = useState("native");
++  const [attention, setAttention] = useState("sage");
++  const [fastforks, setFastforks] = useState(false);
++  const [steppe, setSteppe] = useState("off");
++  const [options, setOptions] = useState({ideogram: false, ayvae: false, steppe: false, fastforks: false});
+   const [prompt, setPrompt] = useState(PROMPT);
+   const [look, setLook] = useState(-1);
+   const [ownLight, setOwnLight] = useState("Light the new photo with ");
+@@ -67,6 +73,7 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+     fetch("/api/models").then(async (response) => {
+       const data = await response.json();
+       if (!response.ok) throw new Error(data.error);
++      if (data.options) setOptions(data.options);
+       setFiles({ models: data.models ?? [], loras: data.loras ?? [], textEncoders: data.textEncoders ?? [], vaes: data.vaes ?? [] });
+       setSettings((current) => {
+         const defaults = solarLoraFiles(current.solarRank), installed = solarLoraFiles(current.solarRank, data.loras ?? []);
+@@ -140,6 +147,8 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+     setSubmitting(true); invalidate(); setSeed(nextSeed);
+     try {
+       const form = new FormData();
++      form.set("editor", editor);
++      form.set("decoder", decoder);
+       form.set("video", video); form.set("start", String(start)); form.set("seed", String(nextSeed));
+       form.set("width", String(size[0])); form.set("height", String(size[1])); form.set("prompt", ownPerson ? framePrompt : relight ? relightPrompt : prompt);
+       if (ownPerson) { form.set("relight", "frame"); form.set("denoise", String(keepCrop ? denoise : 1)); } else if (picture) form.set("picture", picture);
+@@ -166,7 +175,7 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+     if (!prepared || !preview || !approved) return;
+     setSubmitting(true); setError(""); setResult("");
+     try {
+-      const response = await fetch("/api/picture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prepared, settings, description }) });
++      const response = await fetch("/api/picture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prepared, settings, description, attention, steppe, fastforks }) });
+       const data = await response.json();
+       if (!response.ok) throw new Error(data.error);
+       const next: Job = { id: data.id, stage: "render" }; remember(next, prepared, true); setJob(next);
+@@ -185,7 +194,7 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+   const place = whole ? "Whole" : PLACES.slice(1).find((p) => Math.abs(placeStart(p, duration, settings.seconds) - start) < 0.05);
+
+   return <div className="picture-pipeline">
+-    <p className="hint">Prepare the character in the video's starting pose with FLUX. Review the image first, then render its motion while keeping the picture's background.</p>
++    <p className="hint">Prepare the character in the video's starting pose. Review the image first, then render its motion while keeping the picture's background.</p>
+     {!approved && <div className="inputs">
+       <section className="panel">
+         <h2><span>1</span> Character and source video</h2>
+@@ -216,46 +225,55 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+           <label>Character picture · image 1<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) { invalidate(); setPicture(file); } }} /></label>
+           {pictureUrl && <img className="picture-reference" src={pictureUrl} alt="Character and background reference" />}
+         </>}
+-        <small>The part's first frame is {ownPerson ? "the picture FLUX relights" : "image 2"}. Choose the render settings after reviewing the prepared image.</small>
++        <small>The part's first frame is {ownPerson ? "the picture to relight" : "image 2"}. Choose the render settings after reviewing the prepared image.</small>
+       </section>
+       <section className="panel">
+         <h2><span>2</span> Prepare the first frame</h2>
+-        <p className="hint">{ownPerson ? "FLUX relights the frame itself: the same person, pose, framing and setting under a new light." : "Image 1 supplies the character and background. Image 2 supplies the pose and body cut."}</p>
+-        <p className="hint">Missing the FLUX model files? <a href="https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy" target="_blank" rel="noopener noreferrer">Download FLUX 3 Image Klein files</a>.</p>
+-        <p className="hint"><strong>Prompt upsampler required.</strong> This workflow needs the <a href="https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/main/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors" target="_blank" rel="noopener noreferrer">Qwen3.5 9B FLUX prompt upsampler</a> to expand the edit prompt before image generation. Download it into <code>ComfyUI/models/text_encoders</code>.</p>
++        <label>Preview editor<select className="file-name" value={editor} disabled={busy}
++          onChange={(event) => { invalidate(); setEditor(event.target.value); }}>
++          <option value="flux">FLUX.3 Klein</option>
++          <option value="ideogram" disabled={!options.ideogram}>Ideogram 4.6 Dev{!options.ideogram && " · install in grabber"}</option>
++        </select></label>
++        <label>Preview decoder<select className="file-name" value={decoder} disabled={busy}
++          onChange={(event) => { invalidate(); setDecoder(event.target.value); }}>
++          <option value="native">FLUX.2 VAE</option>
++          <option value="ayvae" disabled={!options.ayvae}>Steppe AyVAE · high{!options.ayvae && " · install in grabber"}</option>
++        </select></label>
++        <p className="hint">{ownPerson ? "Relight the person in the first frame." : "Image 1 supplies the character and background. Image 2 supplies the pose and framing."}</p>
++        <p className="hint">{editor === "flux" ? "Uses the FLUX.3 prompt upsampler." : "Uses Magic Prompt and Snapback to preserve untouched areas."}</p>
+         <label>Relight<select className="file-name" value={look} disabled={busy} onChange={(event) => { invalidate(); setLook(Number(event.target.value)); }}>
+           {!ownPerson && <option value={-1}>Off · keep the picture's light</option>}
+           {LIGHT_LOOKS.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
+           <option value={LIGHT_LOOKS.length}>My own light</option>
+         </select></label>
+         {LIGHT_LOOKS[look] && <figure style={{ margin: 0, display: "grid", gap: 6 }}><img className="picture-reference" src={LIGHT_LOOKS[look].image} alt={`${LIGHT_LOOKS[look].name} example`} style={{ width: 200 }} /><small>Example on one portrait. Your picture and seed will differ.</small></figure>}
+-        {relight && !ownPerson && <p className="hint">Poses and relights the character in one FLUX pass at 3 MP, about 2 minutes. FLUX sees only image 1; image 2 reaches it as a written pose, so nothing of the video's person leaks in. The light usually changes the background too. Results vary a lot by seed; try two or three.</p>}
++        {editor === "flux" && relight && !ownPerson && <p className="hint">Poses and relights the character in one FLUX pass at 3 MP, about 2 minutes. FLUX sees only image 1; image 2 reaches it as a written pose, so nothing of the video's person leaks in. The light usually changes the background too. Results vary a lot by seed; try two or three.</p>}
+         {look === LIGHT_LOOKS.length && <label>Your light<textarea className="report" rows={3} value={ownLight} disabled={busy} onChange={(event) => { invalidate(); setOwnLight(event.target.value); }} /></label>}
+-        {ownPerson && <label>Framing<select className="file-name" value={keepCrop ? "keep" : "free"} disabled={busy} onChange={(event) => { invalidate(); setKeepCrop(event.target.value === "keep"); }}>
++        {editor === "flux" && ownPerson && <label>Framing<select className="file-name" value={keepCrop ? "keep" : "free"} disabled={busy} onChange={(event) => { invalidate(); setKeepCrop(event.target.value === "keep"); }}>
+           <option value="free">FLUX may recompose · strongest light, may zoom out</option>
+           <option value="keep">Keep the frame's crop · starts from the frame</option>
+         </select></label>}
+-        {ownPerson && keepCrop && <label className="setting">
++        {editor === "flux" && ownPerson && keepCrop && <label className="setting">
+           <span>Denoise <small>{denoise.toFixed(2)}. Lower keeps more of the frame; near 1 FLUX may zoom out again.</small></span>
+           <input type="range" min={0.8} max={0.99} step={0.01} value={denoise} disabled={busy} onChange={(event) => { invalidate(); setDenoise(Number(event.target.value)); }} />
+         </label>}
+         {ownPerson
+-          ? <label>FLUX relight prompt · {"{look}"} is the light<textarea className="report" rows={4} value={framePrompt} disabled={busy} onChange={(event) => { invalidate(); setFramePrompt(event.target.value); }} /></label>
++          ? <label>Relight prompt · {"{look}"} is the light<textarea className="report" rows={4} value={framePrompt} disabled={busy} onChange={(event) => { invalidate(); setFramePrompt(event.target.value); }} /></label>
+           : relight
+-          ? <label>FLUX relight prompt · {"{look}"} is the light<textarea className="report" rows={6} value={relightPrompt} disabled={busy} onChange={(event) => { invalidate(); setRelightPrompt(event.target.value); }} /></label>
+-          : <label>FLUX edit prompt<textarea className="report" rows={6} value={prompt} disabled={busy} onChange={(event) => { invalidate(); setPrompt(event.target.value); }} /></label>}
++          ? <label>Relight prompt · {"{look}"} is the light<textarea className="report" rows={6} value={relightPrompt} disabled={busy} onChange={(event) => { invalidate(); setRelightPrompt(event.target.value); }} /></label>
++          : <label>Edit prompt<textarea className="report" rows={6} value={prompt} disabled={busy} onChange={(event) => { invalidate(); setPrompt(event.target.value); }} /></label>}
+         <label>Seed<input className="target-input" type="number" min={0} max={MAX_SEED} step={1} value={seed} disabled={busy} onChange={(event) => { invalidate(); setSeed(Number(event.target.value)); }} /></label>
+         <button className="primary" disabled={busy || !ready} onClick={() => prepare(seed)}>Generate preview image</button>
+         <p className="hint">This step only generates an image. After reviewing it, choose the video settings and press Render video.</p>
+       </section>
+     </div>}
+-    {busy && <p role="status">{submitting ? "Submitting…" : job?.stage === "prepare" ? "FLUX is preparing the image…" : job?.stage === "describe" ? "Describing the video…" : "Generating normals and rendering the video…"}</p>}
++    {busy && <p role="status">{submitting ? "Submitting…" : job?.stage === "prepare" ? "Preparing the image…" : job?.stage === "describe" ? "Describing the video…" : "Generating normals and rendering the video…"}</p>}
+     {error && <p className="error" role="alert">{error}</p>}
+     {preview && !approved && <section className="panel">
+       <h2><span>3</span> Review before rendering</h2>
+       <div className="inputs picture-comparison">
+         <figure><figcaption>Source frame{ownPerson ? "" : " · image 2"}</figcaption><img src={preview.frame} alt="Raw source video frame used for pose and body cut" /></figure>
+-        <figure><figcaption>FLUX prepared image</figcaption><img src={preview.url} alt="FLUX generated character in the source pose" /></figure>
++        <figure><figcaption>Prepared image</figcaption><img src={preview.url} alt="Generated character in the source pose" /></figure>
+       </div>
+       <p className="hint">Check the pose, framing, character and background. The video will use this exact prepared image.</p>
+       <div className="row">
+@@ -266,8 +284,8 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+     </section>}
+     {preview && approved && <section className="panel">
+       <h2><span>4</span> Video render settings</h2>
+-      <div className="row"><img className="picture-reference" src={preview.url} alt="Approved FLUX image for the video" style={{ width: 120, maxHeight: 180 }} /><button className="secondary" disabled={busy} onClick={() => { setApproved(false); remember(null, prepared, false); }}>Back to image review</button></div>
+-      <p className="hint">The approved image is reused without running FLUX again. Native H3 and SolarRenderer render one clip, up to 15 seconds, without a context loop.</p>
++      <div className="row"><img className="picture-reference" src={preview.url} alt="Approved image for the video" style={{ width: 120, maxHeight: 180 }} /><button className="secondary" disabled={busy} onClick={() => { setApproved(false); remember(null, prepared, false); }}>Back to image review</button></div>
++      <p className="hint">The approved image is reused for the video. Native H3 and SolarRenderer render one clip, up to 15 seconds, without a context loop.</p>
+       <label>Video description · H3 reads it with the normal-map video<textarea className="report" rows={6} value={description} disabled={busy} onChange={(event) => keepDescription(event.target.value)} /></label>
+       <small>The visual describer (<code>{describer}</code>) watches the part, two frames a second, and writes its actions, held objects and expressions; with a character picture it then rewrites them for the prepared image. Remove anything about the video person's looks, clothes or setting. Leave it empty to render without it.</small>
+       <div className="row"><button className="secondary" disabled={busy} onClick={describe}>Describe again</button><small>Describe again after changing the video length.</small></div>
+@@ -276,6 +294,24 @@ export function FromPicture({ initialVideo, initialPicture, start: initialStart
+         <div className="inputs">
+           <div className="panel">
+             <label>Video renderer<select className="file-name" value={settings.renderer} onChange={(event) => setSettings({ ...settings, renderer: event.target.value as PictureVideoSettings["renderer"], steps: event.target.value === "solar" ? 4 : 6 })}><option value="solar">SolarRenderer</option><option value="h3">H3 · native</option></select></label>
++            <label>H3 attention<select className="file-name" value={attention} onChange={(event) => setAttention(event.target.value)}>
++              <option value="sage">SageAttention 2.2</option>
++              <option value="sol-attn">Sol-Attn · sparse</option>
++              <option value="spark-attn">Spark-Attn · sparse 20%</option>
++              <option value="pytorch">PyTorch SDPA</option>
++            </select></label>
++            <label>Motion guide<select className="file-name" value={fastforks ? "fast" : "native"} onChange={(event) => setFastforks(event.target.value === "fast")}>
++              <option value="native">Metric3D Small</option>
++              <option value="fast" disabled={!options.fastforks}>FastForks 0.5 · Metric3D Large (non-commercial){!options.fastforks && " · install in grabber"}</option>
++            </select></label>
++            <label>Steppe H3 video<select className="file-name" value={steppe} onChange={(event) => setSteppe(event.target.value)}>
++              <option value="off">Off · original decode</option>
++              <option value="spatial" disabled={!options.steppe}>2× resolution{!options.steppe && " · install in grabber"}</option>
++              <option value="temporal" disabled={!options.steppe}>48 fps</option>
++              <option value="both" disabled={!options.steppe}>2× resolution and 48 fps</option>
++            </select></label>
++            {steppe !== "off" && <p className="hint">Steppe uses tiled decode. Higher resolutions use more memory.
++              {steppe !== "spatial" && " The H3 frame grid shortens the 48 fps output by about 0.1 s."}</p>}
+             <label>Video length (seconds)<input className="steps-input" type="number" min={(settings.renderer === "solar" ? 22 : 5) / 24} max={duration ? Math.min(MAX_SECONDS, duration - start) : MAX_SECONDS} step={0.1} value={settings.seconds} onChange={(event) => setSettings({ ...settings, seconds: Number(event.target.value) })} /></label>
+             <small>H3 rounds down to a valid clip length: {frames} frames / {(frames / 24).toFixed(3)} s at 24 fps.</small>
+             {settings.renderer === "solar" && settings.seconds > 6 && <p className="hint" role="note"><strong>Longer render time:</strong> SolarRenderer clips longer than 6 seconds can take considerably longer to render, especially at higher resolutions.</p>}
+diff --git a/lib/comfy.ts b/lib/comfy.ts
+index dc852ef..47b24e1 100644
+--- a/lib/comfy.ts
++++ b/lib/comfy.ts
+@@ -1,3 +1,4 @@
++import { attention } from "./dsnn.ts";
+ import { HttpError, validateJobId, type StoredFile } from "./http.ts";
+ import { readFile } from "node:fs/promises";
+ import { join } from "node:path";
+@@ -49,6 +50,7 @@ export type JobKind = (typeof JOB_KINDS)[number];
+
+ export async function loadGraph(kind: JobKind): Promise<ApiGraph> {
+   const graph: ApiGraph = JSON.parse(await readFile(join(process.cwd(), "workflows", `${kind}.api.json`), "utf8"));
++  attention(graph);
+   silenceWhenSoundless(graph);
+   return graph;
+ }
+diff --git a/test/jobs.test.ts b/test/jobs.test.ts
+index af43b2e..981250e 100644
+--- a/test/jobs.test.ts
++++ b/test/jobs.test.ts
+@@ -143,7 +143,7 @@ test("outputs are served only for their own job, as video, image or JSON, with n
+ });
+
+ test("COMFYUI_URL may end in a slash, and a failed model list is reported instead of skipping the check", async () => {
+-  assert.deepEqual(await (await getModels(new Request("http://127.0.0.1:3000/api/models"))).json(), { models: ["base.safetensors"], loras: ["style.safetensors", "minimax_h3_DMAD.safetensors"], textEncoders: ["encoder.safetensors"], vaes: ["video.safetensors", "audio.safetensors"] });
++  assert.deepEqual(await (await getModels(new Request("http://127.0.0.1:3000/api/models"))).json(), { models: ["base.safetensors"], loras: ["style.safetensors", "minimax_h3_DMAD.safetensors"], textEncoders: ["encoder.safetensors"], vaes: ["video.safetensors", "audio.safetensors"], options: {ideogram:false, ayvae:false, steppe:false, fastforks:false} });
+   let response = await post({ ...SIMPLE, model: "other.safetensors", video: mp4(), picture: png() });
+   assert.equal((await response.json()).error, "Choose a base model ComfyUI has.");
+
+diff --git a/test/picture-route.test.ts b/test/picture-route.test.ts
+index baa719b..d2daf3e 100644
+--- a/test/picture-route.test.ts
++++ b/test/picture-route.test.ts
+@@ -226,3 +226,36 @@ test("video media supports seeking and submission errors identify missing models
+   const rejected = await POST(new Request(url, { method: "POST", body: inputs() }));
+   assert.equal(rejected.status, 502); assert.match((await rejected.json()).error, /Missing FLUX model/);
+ });
++
++test("DSNN picture options require installed assets and route the approved Ideogram preview through H3", async () => {
++  rejectPrompt = false;
++  const form = inputs();
++  form.set("editor", "ideogram");
++  form.set("decoder", "ayvae");
++  const submit = () => POST(new Request(url, {method: "POST", body: form}));
++  assert.equal((await submit()).status, 400);
++  process.env.DSNN_IDEOGRAM = "1";
++  process.env.DSNN_AYVAE = "1";
++  assert.equal((await submit()).status, 202);
++  const edit = prompts.at(-1)!;
++  assert.equal(edit["13"].class_type, "Ideogram46MagicPrompt");
++  assert.equal(edit["19"].inputs.noise_seed, 42);
++  assert.equal(edit["20"].class_type, "Ideogram46Snapback");
++  assert.equal(edit["26"].class_type, "SteppeAyVAEDecode");
++  assert.deepEqual(edit["15"].inputs["images.image1"], ["3", 0]);
++  history = { "picture-1": {...completed(), prompt: [0, "picture-1", edit]} };
++  const motion = () => POST(new Request(url, {method: "POST", headers: {"Content-Type": "application/json"},
++    body: JSON.stringify({prepared: "picture-1", settings: {...DEFAULT_PICTURE_VIDEO, renderer:"h3", steps:6},
++      fastforks:true, attention:"sol-attn", steppe:"both"})}));
++  assert.equal((await motion()).status, 400);
++  process.env.DSNN_FASTFORKS = "1";
++  process.env.DSNN_STEPPE_VIDEO = "1";
++  assert.equal((await motion()).status, 202);
++  const video = prompts.at(-1)!;
++  assert.equal(video["32"].class_type, "DSNNFastForksNormals");
++  assert.equal(video["49"].inputs.selection, "sol-attn");
++  assert.equal(video["62"].class_type, "VAEDecodeTiled");
++  assert.equal(video["63"].inputs.frame_rate, 48);
++  assert.equal(video.steppe.inputs.temporal, true);
++  assert.ok(!video["13"]);
++});

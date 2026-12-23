@@ -37,6 +37,8 @@ def test_hf_and_civitai_transfer_implementations_unchanged():
 def test_new_resources_are_default_selected_sanitized_and_isolated():
     workflows=app.load_catalog()['workflows'];count=0
     for workflow in workflows:
+        if workflow["id"] == "openjutsu-genjutsu":
+            continue  # Independent pipeline covered by test_openjutsu.py.
         added=workflow['files'][BASELINE['workflows'][workflow['id']]['files']:] if workflow['id'] in BASELINE['workflows'] else workflow['files']
         count+=len(added)
         if workflow['id'] not in BASELINE['workflows']:
