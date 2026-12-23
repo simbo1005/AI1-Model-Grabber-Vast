@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from html import escape
 import os
 from pathlib import Path
 import secrets
@@ -10,8 +11,12 @@ import shutil
 import signal
 import sys
 import tempfile
+import time
+from urllib.parse import urlsplit
 
 import httpx
+from fastapi import HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 
 from launcher.node_setup import install_requirements
 
@@ -44,20 +49,11 @@ def environment(root):
                 HOME=str(root), NEXT_TELEMETRY_DISABLED="1", PYTHONNOUSERSITE="1")
 
 
-def password(root):
-    supplied = os.getenv("OPENJUTSU_PASSWORD")
-    if supplied:
-        if len(supplied) < 12:
-            raise RuntimeError("Set OPENJUTSU_PASSWORD to at least 12 characters.")
-        return supplied
-    path = root.parent / "password"
-    if not path.exists():
-        with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as out:
-            out.write(secrets.token_urlsafe(24) + "\n")
-    secret = path.read_text().strip()
-    if len(secret) < 12:
-        raise RuntimeError(f"Invalid OpenJutsu password file at {path}.")
-    return secret
+def template_password():
+    supplied = os.getenv("OPENJUTSU_PASSWORD", "")
+    if supplied and len(supplied) < 12:
+        raise RuntimeError("Set OPENJUTSU_PASSWORD to at least 12 characters or leave it empty.")
+    return supplied
 
 
 def selected(plan):
@@ -164,6 +160,54 @@ class Services:
         self.children = []
         self.ready = False
         self.login = ""
+        self.owner = ""
+        self.owner_cookie = "dsnn_grabber_" + secrets.token_hex(8)
+        self.tickets = None
+
+    def owns_install(self, request: Request):
+        value = request.cookies.get(self.owner_cookie, "")
+        return bool(self.owner) and secrets.compare_digest(value.encode(), self.owner.encode())
+
+    def check_install(self, request: Request):
+        if request.headers.get("sec-fetch-site", "same-origin") not in {"same-origin", "none"}:
+            raise HTTPException(403, "Start setup directly in the Model Grabber.")
+        if self.active() and self.tickets and not self.owns_install(request):
+            raise HTTPException(403, "Use the browser that installed OpenJutsu or restart the launcher.")
+
+    def remember_browser(self, request: Request, response: Response):
+        if not self.owns_install(request):
+            self.owner = secrets.token_urlsafe(32)
+        response.set_cookie(self.owner_cookie, self.owner, path="/api", httponly=True,
+                            secure=request.url.scheme == "https", samesite="strict")
+
+    def launch(self, request: Request, url: str):
+        if not self.active() or not self.tickets:
+            raise HTTPException(409, "OpenJutsu is not ready for one-click launch.")
+        if not self.owns_install(request):
+            raise HTTPException(403, "Use the browser that installed OpenJutsu or restart the launcher.")
+        target = urlsplit(url)
+        if target.scheme not in {"http", "https"} or not target.hostname or target.username or target.password:
+            raise HTTPException(503, "Expose port 3036 or set OPENJUTSU_PUBLIC_URL in the template.")
+        # Keep the one-use transfer out of URLs, history, logs and status polls.
+        directory = Path(self.tickets.name)
+        for old in directory.iterdir():
+            try:
+                if old.stat().st_mtime < time.time() - 60:
+                    old.unlink(missing_ok=True)
+            except FileNotFoundError:
+                pass  # The app consumed a ticket concurrently.
+        ticket = secrets.token_hex(32)
+        (directory / ticket).touch(mode=0o600, exist_ok=False)
+        nonce = secrets.token_hex(16)
+        action = escape(url.rstrip("/") + "/api/dsnn-launch", quote=True)
+        return HTMLResponse(
+            f'<!doctype html><title>Opening OpenJutsu</title><form method="post" action="{action}">'
+            f'<input type="hidden" name="ticket" value="{ticket}"><button>Open OpenJutsu</button></form>'
+            f'<script nonce="{nonce}">document.forms[0].submit()</script>',
+            headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+                     "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'; "
+                                                "frame-ancestors 'none'; base-uri 'none'"},
+        )
 
     def active(self):
         return self.ready and len(self.children) == 2 and all(p.returncode is None for p in self.children)
@@ -183,15 +227,18 @@ class Services:
             except ProcessLookupError:
                 pass
         self.children.clear()
+        if self.tickets:
+            self.tickets.cleanup()
+            self.tickets = None
 
     async def start(self, comfy, local, plan, cancelled):
         await self.stop()
         root = installation(comfy)
         tools = root / "env/bin"
         env = environment(root)
-        secret = password(root)
-        hint = "your template password" if os.getenv("OPENJUTSU_PASSWORD") else f"run cat {root.parent}/password in the terminal for the password"
-        self.login = "OpenJutsu · HTTP 3036 · username openjutsu · " + hint
+        password = template_password()
+        self.login = ("OpenJutsu · HTTP 3036 · username openjutsu · use your template password"
+                      if password else "Ready. Click OpenJutsu above in this browser. No sign-in required.")
         try:
             async with httpx.AsyncClient(timeout=2, trust_env=False) as client:
                 async def start_one(cmd, variables, url, expected):
@@ -218,10 +265,15 @@ class Services:
                                  "--state-dir", root / "state", "--max-upload-mb", "500"],
                                 env, PROXY + "/api/v2/health", 200)
                 options = {"DSNN_" + k.upper(): "1" for k in selected(plan)}
-                web_env = dict(env, **options, OPENJUTSU_PASSWORD=secret, COMFY_BASE_URL=PROXY,
-                               COMFYUI_URL=local, NODE_ENV="production")
+                web_env = dict(env, **options, COMFY_BASE_URL=PROXY, COMFYUI_URL=local, NODE_ENV="production")
+                if password:
+                    web_env["OPENJUTSU_PASSWORD"] = password
+                else:
+                    self.tickets = tempfile.TemporaryDirectory(prefix="dsnn-openjutsu-")
+                    web_env.update(DSNN_BROWSER_SESSION=secrets.token_urlsafe(32),
+                                   DSNN_TICKET_DIR=self.tickets.name)
                 await start_one([tools / "node", "node_modules/next/dist/bin/next", "start",
-                                 "-H", "0.0.0.0", "-p", "3036"], web_env, "http://127.0.0.1:3036/", 401)
+                                 "-H", "0.0.0.0", "-p", "3036"], web_env, "http://127.0.0.1:3036/", 401 if password else 403)
                 self.ready = True
         except BaseException:
             await self.stop()

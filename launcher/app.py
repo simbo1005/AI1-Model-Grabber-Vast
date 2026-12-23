@@ -18,7 +18,7 @@ from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 from uuid import uuid4
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -1510,7 +1510,7 @@ class JobController:
                 if workflow.get("require_sage_attention"):
                     await verify_attention(COMFYUI_LOCAL_URL)
                 if workflow["id"] == openjutsu.ID:
-                    self.update(stage="starting", message="Checking the OpenJutsu login and local proxy…")
+                    self.update(stage="starting", message="Checking OpenJutsu and the local proxy…")
                     await openjutsu.services.start(
                         COMFYUI_DIR, COMFYUI_LOCAL_URL, workflow, self.check_cancelled
                     )
@@ -1725,7 +1725,7 @@ class JobController:
         if workflow.get("id") == openjutsu.ID:
             root = openjutsu.installation(COMFYUI_DIR)
             root.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-            openjutsu.password(root)
+            openjutsu.template_password()
             if not huggingface_token() and any(
                 f.get("auth") == "huggingface" and not safe_destination(f["destination"]).is_file()
                 for f in workflow.get("files", [])
@@ -2510,9 +2510,17 @@ async def catalog() -> dict[str, Any]:
 async def status() -> dict[str, Any]:
     state = controller.state.export()
     if openjutsu.services.active():
-        state["openjutsu_url"] = openjutsu_public_url()
+        state["openjutsu_url"] = (
+            "/api/openjutsu/open" if openjutsu.services.tickets else openjutsu_public_url()
+        )
         state["openjutsu_ready"] = True
     return state
+
+
+@app.get("/api/openjutsu/open")
+async def open_installed_app(request: Request):
+    url = openjutsu_public_url()
+    return openjutsu.services.launch(request, url)
 
 
 @app.get("/api/diagnostics")
@@ -2541,7 +2549,8 @@ async def diagnostics_report() -> str:
 
 @app.post("/api/install/{workflow_id}")
 async def install(
-    workflow_id: str, request: WorkflowInstallRequest | None = None
+    workflow_id: str, browser: Request, response: Response,
+    request: WorkflowInstallRequest | None = None
 ) -> dict[str, Any]:
     catalog_data = load_catalog()
     workflow = next(
@@ -2551,7 +2560,13 @@ async def install(
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found.")
     selected = request.selected_resources if request else None
-    return await controller.start(workflow_with_selected_resources(workflow, selected))
+    automatic = workflow_id == openjutsu.ID and not os.getenv("OPENJUTSU_PASSWORD")
+    if automatic:
+        openjutsu.services.check_install(browser)
+    state = await controller.start(workflow_with_selected_resources(workflow, selected))
+    if automatic:
+        openjutsu.services.remember_browser(browser, response)
+    return state
 
 
 @app.post("/api/cancel")

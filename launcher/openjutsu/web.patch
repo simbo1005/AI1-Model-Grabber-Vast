@@ -299,3 +299,156 @@ index baa719b..d2daf3e 100644
 +  assert.equal(video.steppe.inputs.temporal, true);
 +  assert.ok(!video["13"]);
 +});
+diff --git a/instrumentation.ts b/instrumentation.ts
+index 9dece20..794da79 100644
+--- a/instrumentation.ts
++++ b/instrumentation.ts
+@@ -10,7 +10,7 @@ export async function register() {
+       process.exit(1);
+     }
+   }
+-  if (process.env.NEXT_RUNTIME === "nodejs" && !process.env.OPENJUTSU_PASSWORD) {
++  if (process.env.NEXT_RUNTIME === "nodejs" && !password && !process.env.DSNN_BROWSER_SESSION) {
+     const [{ Server }, { loopbackOnly, PASSWORD_REQUIRED }] = await Promise.all([import("node:net"), import("./lib/http.ts")]);
+     // _getActiveHandles() is undocumented; if it ever finds no listening server, this fails closed.
+     const handles = (process as unknown as { _getActiveHandles(): unknown[] })._getActiveHandles();
+diff --git a/lib/http.ts b/lib/http.ts
+index abb8793..31a5463 100644
+--- a/lib/http.ts
++++ b/lib/http.ts
+@@ -56,8 +56,23 @@ function recordFailure(client: string, now: number) {
+   }
+ }
+
++export function sessionCookieName(session: string) {
++  return "dsnn_oj_" + createHash("sha256").update(session).digest("hex").slice(0, 16);
++}
++
+ export function authorize(request: Request) {
+   const password = process.env.OPENJUTSU_PASSWORD;
++  const session = process.env.DSNN_BROWSER_SESSION;
++  if (!password && session) {
++    const prefix = sessionCookieName(session) + "=";
++    const value = request.headers.get("cookie")?.split(";").map(x => x.trim())
++      .find(x => x.startsWith(prefix))?.slice(prefix.length) ?? "";
++    const supplied = createHash("sha256").update(value).digest();
++    if (timingSafeEqual(supplied, createHash("sha256").update(session).digest())) return null;
++    return new Response("Click OpenJutsu in the Model Grabber from the browser that installed it.", {
++      status: 403, headers: { "Cache-Control": "no-store" }
++    });
++  }
+   if (password) {
+     const encoded = request.headers.get("Authorization")?.match(/^Basic\s+(\S+)$/i)?.[1] ?? "";
+     const client = request.headers.get("X-Forwarded-For")?.split(",").at(-1)?.trim() ?? "";
+diff --git a/app/api/dsnn-launch/route.ts b/app/api/dsnn-launch/route.ts
+new file mode 100644
+index 0000000..7c17d09
+--- /dev/null
++++ b/app/api/dsnn-launch/route.ts
+@@ -0,0 +1,48 @@
++import { statSync, unlinkSync } from "node:fs";
++import { join } from "node:path";
++import { NextResponse } from "next/server.js";
++import { sessionCookieName } from "../../../lib/http.ts";
++
++export const runtime = "nodejs";
++
++// The installing browser posts a short-lived, single-use ticket issued by the
++// grabber. No persistent access secret passes through a URL or the launcher UI.
++export async function POST(request: Request) {
++  const session = process.env.DSNN_BROWSER_SESSION;
++  const dir = process.env.DSNN_TICKET_DIR;
++  const denied = () => new Response("Reopen OpenJutsu from the Model Grabber.", {
++    status: 403, headers: { "Cache-Control": "no-store" }
++  });
++  if (!session || !dir || process.env.OPENJUTSU_PASSWORD ||
++      request.headers.get("content-type")?.split(";")[0] !== "application/x-www-form-urlencoded" ||
++      !request.body) return denied();
++  const body = request.body.getReader();
++  let encoded = "";
++  while (true) {
++    const {value, done} = await body.read();
++    if (done) break;
++    if (encoded.length + value.length > 128) {
++      await body.cancel();
++      return denied();
++    }
++    encoded += Buffer.from(value).toString("ascii");
++  }
++  const ticket = new URLSearchParams(encoded).get("ticket") ?? "";
++  if (!/^[a-f0-9]{64}$/.test(ticket)) return denied();
++  const path = join(dir, ticket);
++  try {
++    const info = statSync(path);
++    unlinkSync(path); // only one concurrent request can consume this ticket
++    if (Date.now() - info.mtimeMs > 60000) return denied();
++  } catch {
++    return denied();
++  }
++  const response = new NextResponse(null, {
++    status: 303, headers: { Location: "/", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
++  });
++  response.cookies.set(sessionCookieName(session), session, {
++    path: "/", httpOnly: true, sameSite: "lax",
++    secure: request.headers.get("x-forwarded-proto") === "https" || new URL(request.url).protocol === "https:"
++  });
++  return response;
++}
+diff --git a/test/dsnn-launch.test.ts b/test/dsnn-launch.test.ts
+new file mode 100644
+index 0000000..0b9aa0a
+--- /dev/null
++++ b/test/dsnn-launch.test.ts
+@@ -0,0 +1,52 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
++import { join } from "node:path";
++import { tmpdir } from "node:os";
++import { POST } from "../app/api/dsnn-launch/route.ts";
++import { apiAccess, authorize } from "../lib/http.ts";
++
++test("launcher tickets expire, are consumed once and leave origin protections intact", async t => {
++  const dir = await mkdtemp(join(tmpdir(), "dsnn-test-"));
++  t.after(async () => {
++    delete process.env.DSNN_BROWSER_SESSION;
++    delete process.env.DSNN_TICKET_DIR;
++    delete process.env.OPENJUTSU_PASSWORD;
++    await rm(dir, {recursive: true, force: true});
++  });
++  const session = "a".repeat(64);
++  const ticket = "b".repeat(64);
++  const base = "https://app.example.org";
++  const send = (value: string) => POST(new Request(base + "/api/dsnn-launch", {
++    method: "POST", headers: {"content-type": "application/x-www-form-urlencoded"},
++    body: "ticket=" + value
++  }));
++  delete process.env.OPENJUTSU_PASSWORD;
++  process.env.DSNN_TICKET_DIR = dir;
++  process.env.DSNN_BROWSER_SESSION = session;
++  const blocked = authorize(new Request(base));
++  assert.equal(blocked?.status, 403);
++  assert.equal(blocked?.headers.has("www-authenticate"), false);
++  assert.equal((await send("../bad")).status, 403);
++  assert.equal((await send(ticket)).status, 403);
++  await writeFile(join(dir, ticket), "");
++  await utimes(join(dir, ticket), 1, 1);
++  assert.equal((await send(ticket)).status, 403);
++  await writeFile(join(dir, ticket), "");
++  const replies = await Promise.all([send(ticket), send(ticket)]);
++  assert.deepEqual(replies.map(r => r.status).sort(), [303, 403]);
++  const reply = replies.find(r => r.status === 303)!;
++  assert.equal(reply.headers.get("location"), "/");
++  const header = reply.headers.get("set-cookie")!;
++  assert.match(header, /HttpOnly/);
++  assert.match(header, /Secure/);
++  const cookie = header.split(";")[0];
++  const api = (origin: string) => apiAccess(new Request(base + "/api/models", {headers: {cookie, origin}}));
++  assert.equal(api(base), null);
++  assert.equal(api("https://another.example")?.status, 403);
++  process.env.DSNN_BROWSER_SESSION = "c".repeat(64);
++  assert.equal(api(base)?.status, 403);
++  process.env.OPENJUTSU_PASSWORD = "another opt-in password";
++  assert.equal(api(base)?.status, 401);
++  assert.equal((await send(ticket)).status, 403);
++});

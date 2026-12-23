@@ -1,10 +1,11 @@
 from pathlib import Path
 import asyncio
 import re
-import stat
+import tempfile
 
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 from launcher import app, openjutsu as oj
 
@@ -92,16 +93,73 @@ def test_services_do_not_receive_provider_credentials(tmp_path, monkeypatch):
     for key in ["HF_TOKEN", "GITHUB_TOKEN", "CIVITAI_TOKEN", "PYTHONPATH"]:
         monkeypatch.setenv(key, "private")
         assert key not in oj.environment(tmp_path)
-    root = tmp_path / "runtime"
-    password = oj.password(root)
-    assert len(password) >= 24 and oj.password(root) == password
-    assert stat.S_IMODE((tmp_path / "password").stat().st_mode) == 0o600
+    assert oj.template_password() == ""
+    assert not (tmp_path / "password").exists()
     monkeypatch.setenv("OPENJUTSU_PASSWORD", "short")
     with pytest.raises(RuntimeError, match="12"):
-        oj.password(root)
+        oj.template_password()
     monkeypatch.setenv("OPENJUTSU_PASSWORD", "long-enough-password")
-    assert oj.password(root) == "long-enough-password"
-    assert "OPENJUTSU_PASSWORD" not in oj.environment(root)
+    assert oj.template_password() == "long-enough-password"
+    assert "OPENJUTSU_PASSWORD" not in oj.environment(tmp_path)
+
+
+def test_one_click_is_bound_to_the_installing_browser(monkeypatch):
+    monkeypatch.delenv("OPENJUTSU_PASSWORD", raising=False)
+    monkeypatch.setenv("OPENJUTSU_PUBLIC_URL", "https://app.example.test/")
+    services = oj.Services()
+    monkeypatch.setattr(oj, "services", services)
+    monkeypatch.setattr(services, "active", lambda: services.tickets is not None)
+
+    async def accept(workflow):
+        assert workflow["id"] == oj.ID
+        return {"status": "running"}
+
+    monkeypatch.setattr(app.controller, "start", accept)
+    install = "/api/install/" + oj.ID
+    with TestClient(app.app, base_url="https://grabber.example.test") as browser:
+        other = TestClient(app.app, base_url="https://grabber.example.test")
+        assert other.post(install, headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+        assert browser.post(install, json={"selected_resources": ["invalid"]}).status_code == 400
+        assert not services.owner
+        accepted = browser.post(install, json={})
+        assert accepted.status_code == 200
+        assert "HttpOnly" in accepted.headers["set-cookie"]
+        assert "Secure" in accepted.headers["set-cookie"]
+        assert browser.get("/api/openjutsu/open").status_code == 409
+        services.tickets = tempfile.TemporaryDirectory()
+        status = browser.get("/api/status")
+        link = status.json()["openjutsu_url"]
+        assert link == "/api/openjutsu/open"
+        assert services.owner not in status.text
+        assert other.get(link).status_code == 403
+        assert other.post(install, json={}).status_code == 403
+        launch = browser.get(link)
+        assert launch.status_code == 200
+        assert 'action="https://app.example.test/api/dsnn-launch"' in launch.text
+        assert "no-store" in launch.headers["cache-control"]
+        ticket = re.search(r'name="ticket" value="([a-f0-9]{64})"', launch.text).group(1)
+        assert (Path(services.tickets.name) / ticket).is_file()
+        assert ticket not in status.text and services.owner not in launch.text
+        assert ticket not in browser.get(link).text
+    assert services.tickets is None
+
+
+def test_template_password_keeps_optional_classic_login(monkeypatch):
+    monkeypatch.setenv("OPENJUTSU_PASSWORD", "a private template password")
+    monkeypatch.setenv("OPENJUTSU_PUBLIC_URL", "https://app.example.test")
+    services = oj.Services()
+    monkeypatch.setattr(oj, "services", services)
+    monkeypatch.setattr(services, "active", lambda: True)
+
+    async def accept(workflow):
+        return {"status": "running"}
+
+    monkeypatch.setattr(app.controller, "start", accept)
+    with TestClient(app.app) as browser:
+        accepted = browser.post("/api/install/" + oj.ID, json={})
+        assert accepted.status_code == 200 and "set-cookie" not in accepted.headers
+        assert browser.get("/api/status").json()["openjutsu_url"] == "https://app.example.test"
+        assert browser.get("/api/openjutsu/open").status_code == 409
 
 
 def test_exports_keep_user_edits_and_optional_editor(tmp_path):

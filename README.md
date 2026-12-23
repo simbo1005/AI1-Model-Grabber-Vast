@@ -306,15 +306,19 @@ changing an existing ComfyUI checkout. Keep `LAUNCHER_AUTO_UPDATE=1` and
 `LAUNCHER_GITHUB_REF=main`. Budget 81.1 GB for default weights or 95.7 GB with all
 options, plus space for ComfyUI, dependencies, temporary files, source videos and outputs.
 
-1. Add **`-p 3036:3036`** to the Vast template. For Basic login use an HTTPS tunnel to port 3036 and set `OPENJUTSU_PUBLIC_URL` to the tunnel URL. The direct Vast port may be plain HTTP. Keep the local API proxy on 127.0.0.1:8189 private.
+1. Add **`-p 3036:3036`** to the Vast template. For secure access use an HTTPS tunnel to port 3036 and set `OPENJUTSU_PUBLIC_URL` to the tunnel URL. The direct Vast port may be plain HTTP. Keep the local API proxy on 127.0.0.1:8189 private.
 2. Set `HF_TOKEN` in the template after accepting [FLUX.3 Klein](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy)
    access. For the optional [Ideogram 4.6 editor](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy)
    request access with the same account. Model licenses apply separately.
-3. Set `OPENJUTSU_PASSWORD` (12 or more characters), or use the terminal command
-   shown after setup to read the generated password. Keep credentials out of Git.
-4. Select the card and install. The launcher checks node registration, SageAttention,
-   the local proxy and the login challenge before it offers **OpenJutsu**.
-   Sign in as `openjutsu`. Go to **Object swap → From picture** and review the
+3. Leave `OPENJUTSU_PASSWORD` unset for one-click access. Click **Install selected**
+   and then **OpenJutsu** in the same browser. Allow cookies on both sites. The browser
+   sends a single-use ticket valid for 60 seconds. Opening port 3036 directly works
+   after this handoff. No password file is created or read. Keep the launcher itself
+   private, as the browser starting the installation is trusted. Use HTTPS on both ports.
+4. To use different browsers, opt into password login by setting `OPENJUTSU_PASSWORD`
+   to 12 or more characters in the template. The username in that mode is `openjutsu`.
+   If you lose the installing browser's cookies, restart the launcher and run setup again.
+   Go to **Object swap → From picture** and review the
    prepared image before rendering. In ComfyUI open the Openjutsu-Genjutsu Testing
    workflow folder and replace sample input filenames. Local edits are preserved.
 5. The web services run with the launcher. After a container restart, select the

@@ -2887,7 +2887,7 @@
     {
       "id": "openjutsu-genjutsu",
       "title": "Openjutsu-Genjutsu Testing",
-      "description": "OpenJutsu web app + ComfyUI workflows. FLUX.3 and MiniMax H3 with SolarRenderer. Optional Ideogram, Steppe and FastForks. Set HF_TOKEN with FLUX access and expose HTTP 3036. Login instructions in the setup log.",
+      "description": "OpenJutsu web app + ComfyUI workflows. FLUX.3 and MiniMax H3 with SolarRenderer. Optional Ideogram, Steppe and FastForks. Set HF_TOKEN with FLUX access and expose HTTP 3036. Click OpenJutsu after setup to open it in this browser.",
       "badge": "TESTING",
       "accent": "#5271ff",
       "estimated_size": "81.1 GB",
