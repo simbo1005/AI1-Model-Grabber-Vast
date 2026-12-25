@@ -22,6 +22,8 @@ PROFILE='minimax-h3-cu130'
 CORE_REF='be34b49236c3ff049328c9c10582f6e5e3cb8126'
 CORE_REPO='https://github.com/Comfy-Org/ComfyUI.git'
 PORT=18189
+MANAGER_VERSION='4.6'
+MANAGER_FLAG='--enable-manager'
 PACKAGES=('torch==2.10.0+cu130','torchvision==0.25.0+cu130','torchaudio==2.10.0+cu130')
 VERSIONS={'torch':'2.10.0+cu130','torchvision':'0.25.0+cu130','torchaudio':'2.10.0+cu130'}
 WORKER_INIT='''# DSNN isolated runtime status v1
@@ -35,6 +37,20 @@ async def status(request):
         'gpu':torch.cuda.is_available()})
 NODE_CLASS_MAPPINGS={}
 '''
+
+
+async def verify_manager(client, base_url):
+    """Manager can silently disable itself even when ComfyUI starts."""
+    try:
+        version = await client.get(base_url + "/api/v2/manager/version")
+        if version.status_code == 200 and version.text.strip() == f"V{MANAGER_VERSION}":
+            return
+    except httpx.HTTPError as exc:
+        raise RuntimeError("Cannot reach the isolated ComfyUI Manager API.") from exc
+    raise RuntimeError(
+        f"ComfyUI Manager {MANAGER_VERSION} did not start in the isolated runtime. "
+        "Run Install Selected again and check the isolated comfyui.log."
+    )
 
 
 def atomic_json(path,data):
@@ -147,6 +163,21 @@ class RuntimeController:
         if queue.get('queue_running') or queue.get('queue_pending'):
             raise RuntimeError('ComfyUI has active or queued work. Let it finish before switching runtimes; no jobs were interrupted.')
 
+    async def _install_manager(self, command, notify):
+        # The core stamp predates Manager on existing installations. Reconcile
+        # this small requirements file independently, including missing deps.
+        requirements = self.core / "manager_requirements.txt"
+        if (requirements.is_symlink() or not requirements.is_file()
+                or requirements.read_text().strip() != f"comfyui_manager=={MANAGER_VERSION}"):
+            raise RuntimeError("Unexpected Manager requirements in the isolated ComfyUI checkout.")
+        notify(f"Checking ComfyUI Manager {MANAGER_VERSION} in the isolated runtime…")
+        code, output = await install_requirements(
+            requirements, self.python, command, lambda text: "no module named" in text.lower()
+        )
+        if code:
+            raise RuntimeError("Isolated ComfyUI Manager installation failed: " + output[-1200:])
+        self.report["versions"]["comfyui-manager"] = MANAGER_VERSION
+
     async def prepare(self,run,notify,cancelled,*,require_gpu=True,require_ngx=False):
         if not self.feature.is_file():
             raise RuntimeError('This upstream workflow needs the new isolated-runtime image: Vast 1.5-test / RunPod 2.5-test. Existing pipelines still use the native image runtime.')
@@ -236,6 +267,8 @@ class RuntimeController:
             code,output=await install_requirements(self.core/'requirements.txt',self.python,command,lambda text:'no module named' in text.lower())
             if code:raise RuntimeError('Isolated ComfyUI dependencies failed: '+output[-1200:])
             atomic_json(stamp,{'core':CORE_REF})
+        cancelled()
+        await self._install_manager(command, notify)
         if require_ngx:
             self.report['versions']['nvidia-ngx']=await ngx_setup.ensure(command,driver,notify)
         status=self.nodes/'DSNN_Runtime_Status';status.mkdir(parents=True,exist_ok=True)
@@ -286,7 +319,7 @@ class RuntimeController:
         log_path=self.folder/'comfyui.log'
         with log_path.open('ab') as log:
             process=await asyncio.create_subprocess_exec(str(self.python),str(self.core/'main.py'),
-                '--listen','127.0.0.1','--port',str(PORT),'--disable-auto-launch',
+                '--listen','127.0.0.1','--port',str(PORT),'--disable-auto-launch',MANAGER_FLAG,
                 '--use-pytorch-cross-attention','--input-directory',str(self.root/'input'),
                 '--output-directory',str(self.root/'output'),'--user-directory',str(self.folder/'user'),
                 cwd=self.core,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -300,7 +333,9 @@ class RuntimeController:
                         response=await client.get(f'http://127.0.0.1:{PORT}/dsnn/runtime-worker')
                         info=response.json()
                         if (response.status_code==200 and info.get('nonce')==nonce and info.get('torch')==VERSIONS['torch']
-                                and info.get('cuda')=='13.0' and info.get('gpu') is True):return
+                                and info.get('cuda')=='13.0' and info.get('gpu') is True):
+                            await verify_manager(client, f'http://127.0.0.1:{PORT}')
+                            return
                     except (httpx.HTTPError,ValueError):pass
                     await asyncio.sleep(1)
             raise RuntimeError('The isolated ComfyUI worker did not become ready; inspect its runtime log.')

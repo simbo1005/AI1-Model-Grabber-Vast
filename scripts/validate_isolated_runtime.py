@@ -17,7 +17,7 @@ import httpx
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from launcher import app
-from launcher.runtime_profiles import RuntimeController,PROFILE,VERSIONS
+from launcher.runtime_profiles import RuntimeController,PROFILE,VERSIONS,MANAGER_FLAG,verify_manager
 from launcher.node_setup import node_registration_checks
 
 
@@ -82,7 +82,8 @@ print('DSNN_VFX_LIBS='+json.dumps(errors))
             log=folder/(workflow['id']+'.log')
             with log.open('wb') as output:
                 process=await asyncio.create_subprocess_exec(str(runtime.python),str(runtime.core/'main.py'),
-                    '--cpu','--listen','127.0.0.1','--port','18189','--disable-auto-launch',
+                    '--cpu','--listen','127.0.0.1','--port','18189','--disable-auto-launch',MANAGER_FLAG,
+                    '--user-directory',str(runtime.folder/'user'),
                     cwd=runtime.core,env=runtime.environment(),stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
             try:
                 async with httpx.AsyncClient(timeout=10,trust_env=False) as client:
@@ -94,6 +95,7 @@ print('DSNN_VFX_LIBS='+json.dumps(errors))
                         except httpx.HTTPError:pass
                         await asyncio.sleep(1)
                     else:raise RuntimeError('CPU ComfyUI readiness timed out:\n'+log.read_text()[-20000:])
+                    await verify_manager(client, runtime.url)
                 checks=node_registration_checks(workflow['custom_nodes'],response.json())
                 # These packages require a real NVIDIA device even at import.
                 gpu_only={'ComfyUI_Nvidia_VFX_Nodes'}

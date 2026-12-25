@@ -208,3 +208,81 @@ def test_vfx_companion_runtime_is_isolated_and_does_not_override_torch_cudnn(tmp
     assert c.environment()['LD_LIBRARY_PATH']=='/provider/cuda13/lib:'+str(library)
     assert 'nvvfx' not in c.environment()['LD_LIBRARY_PATH']
     assert __import__('os').environ['LD_LIBRARY_PATH']=='/provider/cuda13/lib'
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_preparation_installs_manager_even_on_a_cached_core(tmp_path, cached):
+    c = controller(tmp_path)
+    c.core.mkdir(parents=True)
+    runtime.atomic_json(c.folder / "owner.json", {"profile": runtime.PROFILE})
+    if cached:
+        runtime.atomic_json(c.folder / "core-requirements.json", {"core": runtime.CORE_REF})
+    req = c.core / "manager_requirements.txt"
+    req.write_text("comfyui_manager==4.6\n")
+    c.python.parent.mkdir(parents=True)
+    c.python.touch()
+    (c.venv / "pyvenv.cfg").write_text("include-system-site-packages = false\n")
+    installed = []
+
+    async def run(*cmd, **kwargs):
+        if cmd[0] == "nvidia-smi":
+            return 0, "590.0.0\n"
+        assert kwargs["env"]["VIRTUAL_ENV"] == str(c.venv)
+        if cmd[0] == "git":
+            assert cmd[-2:] == ("rev-parse", "HEAD")
+            return 0, runtime.CORE_REF
+        assert cmd[0] == c.python
+        if cmd[1] == "-c":
+            info = {"versions": runtime.VERSIONS, "prefix": str(c.venv), "cuda": "13.0",
+                    "gpu": True, "origins": {"torch": str(c.venv / "lib/torch")}}
+            return 0, "DSNN_RUNTIME=" + json.dumps(info)
+        if "freeze" in cmd:
+            return 0, "torch==2.10.0+cu130\nnumpy==2.3.0\n"
+        if "-r" in cmd:
+            constraints = Path(cmd[cmd.index("--constraint") + 1])
+            assert "torch==2.10.0+cu130" in constraints.read_text()
+            installed.append(cmd[cmd.index("-r") + 1])
+        return 0, ""
+
+    asyncio.run(c.prepare(run, lambda _: None, lambda: None))
+    assert installed == ([req] if cached else [c.core / "requirements.txt", req])
+    assert c.report["versions"]["comfyui-manager"] == "4.6"
+    assert not c.base_venv.exists()
+
+
+def test_manager_does_not_run_an_unreviewed_pin_or_hide_install_failures(tmp_path):
+    c = controller(tmp_path)
+    c.core.mkdir(parents=True)
+    req = c.core / "manager_requirements.txt"
+    req.write_text("comfyui_manager==4.6\nunexpected-package\n")
+    calls = []
+
+    async def run(*cmd):
+        calls.append(cmd)
+        return (0, "") if "freeze" in cmd else (1, "dependency conflict")
+
+    with pytest.raises(RuntimeError, match="Unexpected Manager"):
+        asyncio.run(c._install_manager(run, lambda _: None))
+    assert not calls
+    req.write_text("comfyui_manager==4.6\n")
+    with pytest.raises(RuntimeError, match="dependency conflict"):
+        asyncio.run(c._install_manager(run, lambda _: None))
+    assert "comfyui-manager" not in c.report["versions"]
+
+
+def test_manager_readiness_requires_the_live_v2_route():
+    async def exercise():
+        replies = iter([(404, ""), (200, "<html>Loading</html>"), (200, "V4.5"), (200, "V4.6")])
+
+        def answer(request):
+            assert request.url.path == "/api/v2/manager/version"
+            code, text = next(replies)
+            return httpx.Response(code, text=text)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as client:
+            for _ in range(3):
+                with pytest.raises(RuntimeError, match="Manager 4.6 did not start"):
+                    await runtime.verify_manager(client, "http://worker")
+            await runtime.verify_manager(client, "http://worker")
+
+    asyncio.run(exercise())

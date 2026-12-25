@@ -346,6 +346,23 @@ these changes in **From picture** when the corresponding resources are selected.
   Sol-Attn and Spark-Attn are experimental sparse options. They can change results and
   fall back to dense attention for unsupported layers or short sequences.
 
+## ComfyUI Manager in the CUDA 13 runtime
+
+MiniMax H3 Motion Control, MiniMax H3 V2, DarkDesire H3 and Krea2 Pro
+share ComfyUI Manager 4.6. Setup installs Manager in their own Python
+environment and checks the Manager API before reporting that ComfyUI is ready.
+Manager uses the existing ComfyUI port and the isolated runtime's custom nodes.
+
+On an older installation, restart the launcher with automatic updates enabled.
+Select the same tile and resources, then click **Install Selected** once.
+Existing valid model files are reused. After setup, hard-refresh ComfyUI
+and click **Extensions** in the sidebar to open **Nodes Manager**.
+
+The grabber installs Viggle Remake directly from the pinned Hugging Face
+source. Manager may omit it from the installed list or flag it as an invalid
+installation because it has no Git or registry metadata. Keep that copy.
+The grabber verifies all four Remake nodes in ComfyUI after startup.
+
 ## December pipeline additions
 
 For the new 10sorlabs motion workflow, install **MiniMax H3 Motion Control**.
