@@ -253,7 +253,7 @@ def test_workflow_waits_for_the_configured_python_environment(tmp_path, monkeypa
             pass
         async def get(self, url):
             requests.append(url)
-            return httpx.Response(200)
+            return httpx.Response(200, json={"system": {}, "devices": []})
 
     async def sleep(seconds):
         sleeps.append(seconds)

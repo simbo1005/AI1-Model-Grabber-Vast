@@ -75,7 +75,6 @@ def test_fastforks_installs_only_on_request(tmp_path, monkeypatch):
 
     for name in ("build", "patch_solar", "install_requirements"):
         monkeypatch.setattr(oj, name, record)
-    monkeypatch.setattr(oj, "install_graphs", lambda *args: None)
     asyncio.run(oj.prepare(Job(), {"files": []}, tmp_path))
     assert not target.exists()
     plan = {"files": [{"option": "fastforks", "destination": "weights", "size_bytes": 4}]}
@@ -160,21 +159,6 @@ def test_template_password_keeps_optional_classic_login(monkeypatch):
         assert accepted.status_code == 200 and "set-cookie" not in accepted.headers
         assert browser.get("/api/status").json()["openjutsu_url"] == "https://app.example.test"
         assert browser.get("/api/openjutsu/open").status_code == 409
-
-
-def test_exports_keep_user_edits_and_optional_editor(tmp_path):
-    root, comfy = tmp_path / "runtime", tmp_path / "comfy"
-    source = root / "app/exports"
-    source.mkdir(parents=True)
-    for editor in ["flux3", "ideogram"]:
-        (source / f"prepare_{editor}.api.json").write_text(editor)
-    oj.install_graphs(root, comfy, set())
-    folder = comfy / "user/default/workflows/Openjutsu-Genjutsu Testing"
-    assert len(list(folder.iterdir())) == 1
-    (folder / "prepare_flux3.api.json").write_text("user")
-    oj.install_graphs(root, comfy, {"ideogram"})
-    assert (folder / "prepare_flux3.api.json").read_text() == "user"
-    assert (folder / "prepare_ideogram.api.json").read_text() == "ideogram"
 
 
 def test_openjutsu_service_url(monkeypatch):

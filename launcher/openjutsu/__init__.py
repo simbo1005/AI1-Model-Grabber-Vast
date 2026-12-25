@@ -19,6 +19,7 @@ from fastapi import HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 
 from launcher.node_setup import install_requirements
+from .canvas import install_graphs
 
 ID = "openjutsu-genjutsu"
 ASSETS = Path(__file__).resolve().parent
@@ -118,19 +119,6 @@ async def patch_solar(repo, patch, run):
             raise RuntimeError("OpenJutsu long-clip patch failed: " + message[-600:])
 
 
-def install_graphs(root, comfy, options):
-    folder = comfy / "user/default/workflows/Openjutsu-Genjutsu Testing"
-    folder.mkdir(exist_ok=True, parents=True)
-    for graph in (root / "app/exports").glob("*.api.json"):
-        if "ideogram" in graph.name and "ideogram" not in options:
-            continue
-        target = folder / graph.name
-        if target.exists() and target.read_bytes() != graph.read_bytes():
-            target = folder / f"{graph.stem}-{root.name}.json"
-        if not target.exists():
-            shutil.copyfile(graph, target)
-
-
 async def prepare(job, plan, comfy):
     check_files(plan, comfy)
     root = installation(comfy)
@@ -152,7 +140,6 @@ async def prepare(job, plan, comfy):
         shutil.copyfile(ASSETS / "fastforks_node.py", nodes / "DSNNFastForksNormals.py")
     await build(root, run, progress)
     await patch_solar(nodes / "SolarRenderer", root / "app/patches/solarrenderer-long-clips.patch", run)
-    install_graphs(root, comfy, options)
 
 
 class Services:

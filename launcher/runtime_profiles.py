@@ -19,7 +19,7 @@ from launcher import ngx_setup
 from launcher.node_setup import install_requirements
 
 PROFILE='minimax-h3-cu130'
-CORE_REF='e9afbccc2669677076feb08e52658f129cd8c12b'
+CORE_REF='be34b49236c3ff049328c9c10582f6e5e3cb8126'
 CORE_REPO='https://github.com/Comfy-Org/ComfyUI.git'
 PORT=18189
 PACKAGES=('torch==2.10.0+cu130','torchvision==0.25.0+cu130','torchaudio==2.10.0+cu130')
@@ -56,6 +56,29 @@ class RuntimeController:
         self.python=self.venv/'bin/python';self.nodes=self.core/'custom_nodes'
         self.marker=self.root/'.dsnn/runtime.json';self.pidfile=self.folder/'worker.json'
         self.report={'profile':None,'phase':'native runtime','versions':{},'issues':[]}
+
+    async def _upgrade_core(self, checked):
+        # The managed models symlink makes Git report every stock placeholder
+        # as deleted. Only ignore that worktree path for our own verified link.
+        models = self.core / "models"
+        git = ("git", "-C", self.core)
+        scope = []
+        if models.is_symlink():
+            if models.resolve() != (self.root / "models").resolve():
+                raise RuntimeError("The isolated models link points elsewhere; preserving it.")
+            staged = await checked(*git, "diff", "--cached", "--name-only", "--", "models")
+            if staged.strip():
+                raise RuntimeError("Preserving staged model directory edits.")
+            scope = ["--", ".", ":(exclude)models"]
+        changes = await checked(*git, "status", "--porcelain", "--untracked-files=no", *scope)
+        if changes.strip():
+            raise RuntimeError("Preserving local edits in the isolated ComfyUI checkout.")
+        await checked(*git, "fetch", "--depth=1", "origin", CORE_REF)
+        if scope:
+            changes = await checked(*git, "diff", "--name-only", "HEAD", CORE_REF, "--", "models")
+            if changes.strip():
+                raise RuntimeError("Upstream changed the stock model tree. Preserving the shared models link.")
+        await checked(*git, "checkout", "--detach", CORE_REF)
 
     def selection(self):
         if not self.marker.exists():return {'active':None,'busy':False}
@@ -160,10 +183,7 @@ class RuntimeController:
         else:
             head=(await checked('git','-C',self.core,'rev-parse','HEAD')).strip()
             if head!=CORE_REF:
-                changes=await checked('git','-C',self.core,'status','--porcelain','--untracked-files=no')
-                if changes.strip():raise RuntimeError('Preserving local edits in the isolated ComfyUI checkout.')
-                await checked('git','-C',self.core,'fetch','--depth=1','origin',CORE_REF)
-                await checked('git','-C',self.core,'checkout','--detach',CORE_REF)
+                await self._upgrade_core(checked)
         models=self.core/'models';shared=self.root/'models';shared.mkdir(parents=True,exist_ok=True)
         if models.is_symlink():
             if models.resolve()!=shared.resolve():raise RuntimeError('The isolated models link points elsewhere; preserving it.')

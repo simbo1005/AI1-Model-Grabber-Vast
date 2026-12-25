@@ -42,15 +42,18 @@ def main() -> int:
     # and per-file hashes instead of a Git checkout.
     sys.path.insert(0, str(ROOT))
     from launcher.bundled_nodes import validate_bundle_spec
+    from launcher import viggle
     for workflow in CATALOG["workflows"]:
         for node in workflow.get("custom_nodes", []):
             if node.get("source") == "image_bundle":
                 validate_bundle_spec(node)
+            elif node.get("source") == "viggle_hf":
+                viggle.validate_spec(node)
     nodes = {
         (node["name"], node["repo"], node["ref"])
         for workflow in CATALOG["workflows"]
         for node in workflow.get("custom_nodes", [])
-        if node.get("source") != "image_bundle"
+        if node.get("source") not in {"image_bundle", "viggle_hf"}
     }
     failures: list[str] = []
     for name, repo, ref in sorted(nodes):

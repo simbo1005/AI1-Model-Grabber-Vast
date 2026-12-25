@@ -177,16 +177,21 @@ async def install_reviewed_post_install(
         if code:
             raise RuntimeError("De-AI stack setup failed: " + output[-1500:])
         return
+    # Each allowed LC Vision revision is bound to the exact reviewed script.
+    digest = {
+        "d6cbdb5712b1ba4b32a92182ee9d537e6ebd22e2": VISION_INSTALLER_SHA256,
+        "ec0423fa88e5fde68c50d0fd722de78b294dd885": "ad9e7fd6d90ebb19f00958fa8fa92c2e6fc33680539c63f670ba40e8cd8ad9bc",
+    }.get(node.get("ref"))
     if (script != "install.py"
             or node.get("name") != "ComfyUI_LC_Vision_nodes"
             or str(node.get("repo", "")).rstrip("/").removesuffix(".git").lower()
                 != "https://github.com/lonecatone23/comfyui_lc_vision_nodes"
-            or node.get("ref") != "d6cbdb5712b1ba4b32a92182ee9d537e6ebd22e2"):
+            or not digest):
         raise RuntimeError("Unsupported custom-node post-install script.")
     source = repository / script
     if (source.is_symlink() or not source.is_file()
             or hashlib.sha256(source.read_bytes()).hexdigest()
-                != VISION_INSTALLER_SHA256):
+                != digest):
         raise RuntimeError("The reviewed LC Vision installer is missing or changed.")
     if not python.is_file():
         raise RuntimeError("ComfyUI's Python environment is not ready for the vision backend.")

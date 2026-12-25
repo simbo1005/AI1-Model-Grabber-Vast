@@ -1,5 +1,5 @@
 {
-  "version": 40,
+  "version": 41,
   "workflows": [
     {
       "id": "krea-2-extended",
@@ -709,6 +709,188 @@
         "libimage-exiftool-perl",
         "ffmpeg"
       ]
+    },
+    {
+      "accent": "#5271ff",
+      "badge": "MOTION CONTROL",
+      "custom_nodes": [
+        {
+          "install_requirements": false,
+          "name": "ComfyUI-Viggle-Remake",
+          "ref": "7e5be143702dd53b9154482de673b8519ed2d4d6",
+          "repo": "https://huggingface.co/Viggle/Viggle-Remake",
+          "source": "viggle_hf",
+          "required_node_types": [
+            "RemakeConditioning",
+            "RemakeKeyframeUntil",
+            "RemakeNoise",
+            "RemakePrefix"
+          ]
+        },
+        {
+          "install_requirements": true,
+          "name": "ComfyUI-VideoHelperSuite",
+          "ref": "4d907bee61e92c2e65af3bd6383a4e4d356126d1",
+          "repo": "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git",
+          "required_node_types": [
+            "VHS_LoadVideo",
+            "VHS_VideoCombine"
+          ]
+        },
+        {
+          "name": "Bond-Node-Suite",
+          "repo": "https://github.com/bondngn-studios/Bond-Node-Suite.git",
+          "ref": "8d2f6ce3abd471442bfd6785226154ec605aea0a",
+          "install_requirements": true,
+          "required_node_types": [
+            "PromptJSONSelector",
+            "BatchIntPick",
+            "BatchStringPick",
+            "BondPromptArrayIterator",
+            "CartesianIndexDriverImg",
+            "CartesianIndexDriverImgPrmpt",
+            "RangeStepper",
+            "BondSwitch2to1",
+            "BondSwitch1to2",
+            "BondLoadImage",
+            "BondLoadImageFromPath",
+            "BondLoadVideoFromPath",
+            "BondLoadVideo",
+            "BondBatchImageLoader",
+            "BondShowText",
+            "BondReadMetadata",
+            "BondStripMetadata",
+            "BondGlobalMetadataSettings",
+            "BondSaveWithCustomMetadata",
+            "BondSaveVideoWithMetadata",
+            "BondText",
+            "BondTextConcatenate",
+            "BondSaveTextFile",
+            "BondBatchAudioLoader",
+            "BondResolution",
+            "BondBigNumber"
+          ]
+        }
+      ],
+      "description": "MiniMax H3 motion transfer with Viggle Remake, REDGPT FP8, both Qwen encoders, video and audio VAEs, Qwen Image 2.1 VAE and two face LoRAs.",
+      "estimated_size": "Approx. 68.1 GB",
+      "files": [
+        {
+          "auth": "none",
+          "destination": "models/diffusion_models/viggle_remake_swap_pruned_int8_convrot.safetensors",
+          "name": "viggle_remake_swap_pruned_int8_convrot.safetensors",
+          "sha256": "7ba8cf79f8f09944f743f99b69d85300a70a4bc9493156cb1fff3a68a9716a47",
+          "size_bytes": 20970379616,
+          "url": "https://huggingface.co/Viggle/Viggle-Remake/resolve/7e5be143702dd53b9154482de673b8519ed2d4d6/int8/viggle_remake_swap_pruned_int8_convrot.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/diffusion_models/redgptK2T2W6A8REDQW21_redqw21UNLOCKEDV2_fp8.safetensors",
+          "name": "REDGPT FP8",
+          "sha256": "0efb5aeb2b372025042e320c2e35c66ec6681ef54ad5de88a652ab19cc63ad92",
+          "size_bytes": 7116801326,
+          "url": "https://huggingface.co/simbo926/dsnn-krea2-resources/resolve/f46eb2cf229ffe61a7f289f3ebd9f2659bd846ba/REDQW21-UNLOCKED-v2-FP8-ComfyMCP-builtwithqwen.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
+          "size_bytes": 15687142551,
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/bacff39403ac8e4a4cb6e34d5a130455b3da3bf2/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/vae/minimax_h3_video_vae_fp16.safetensors",
+          "name": "minimax_h3_video_vae_fp16.safetensors",
+          "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522",
+          "size_bytes": 5207808496,
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_video_vae_fp16.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "name": "minimax_h3_audio_vae_fp32.safetensors",
+          "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+          "size_bytes": 605254808,
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/text_encoders/qwen3vl_8b_bf16.safetensors",
+          "name": "qwen3vl_8b_bf16.safetensors",
+          "sha256": "68bdc82bc1b66851162ae656225e7e2068166b603db19bd5d5a3b90eb12669a9",
+          "size_bytes": 17534334616,
+          "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/6676014092425d9eb192d4f2974b5f04d5d6ca02/text_encoders/qwen3vl_8b_bf16.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/vae/qwen_image_2.1_vae_bf16.safetensors",
+          "name": "qwen_image_2.1_vae_bf16.safetensors",
+          "sha256": "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9",
+          "size_bytes": 675509688,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/vae/qwen_image_2.1_vae_bf16.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/lenovo_qwen21.safetensors",
+          "name": "lenovo_qwen21.safetensors",
+          "sha256": "7f1e95c3ec1e9c7cea197f7b6f80f601af8e6b479f6ead78ab16df542f447c0e",
+          "size_bytes": 79743896,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/b266d10e8737a7d7c80f69601d9b54035b2f1247/lenovo_qwen21.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/bfs_head_v1.1_qwen_2.1.safetensors",
+          "name": "bfs_head_v1.1_qwen_2.1.safetensors",
+          "sha256": "d1d748d5601077f3b6d05766f6823510e901970d916afa404a97e85dc92fa88e",
+          "size_bytes": 260096144,
+          "url": "https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap/resolve/2209ae537ac5e883d6ec7db5b7bd6dccf1a0eba7/bfs_head_v1.1_qwen_2.1.safetensors",
+          "default_selected": true,
+          "parallel": true
+        }
+      ],
+      "id": "h3-motion-control",
+      "runtime_profile": "minimax-h3-cu130",
+      "title": "MiniMax H3 Motion Control",
+      "update_comfyui": false,
+      "system_packages": [
+        "ffmpeg",
+        "libimage-exiftool-perl"
+      ],
+      "required_core_node_types": [
+        "UNETLoader",
+        "VAELoader",
+        "CLIPLoader",
+        "LoraLoaderModelOnly",
+        "MiniMaxH3ReferenceToVideo",
+        "MiniMaxH3SigmaShift"
+      ],
+      "verify_model_choices": true,
+      "required_core_input_options": {
+        "CLIPLoader": {
+          "type": [
+            "minimax",
+            "qwen_image"
+          ]
+        }
+      }
     },
     {
       "id": "motion-control",
@@ -2474,7 +2656,7 @@
         }
       ],
       "description": "Install the selected ComfyUI models, custom nodes for this workflow. Uses an isolated CUDA 13 environment (NVIDIA 580+); existing pipelines retain their own runtime.",
-      "estimated_size": "Custom setup",
+      "estimated_size": "Approx. 111.6 GB",
       "files": [
         {
           "auth": "none",
@@ -2615,6 +2797,26 @@
           "url": "https://civitai.com/api/download/models/3449495?fileId=3349187",
           "parallel": true,
           "default_selected": true
+        },
+        {
+          "auth": "civitai",
+          "destination": "models/loras/h3_Better_NSFW_Motion_V1.safetensors",
+          "name": "h3_Better_NSFW_Motion_V1.safetensors",
+          "sha256": "15615bf5aef77b974dba6cd109c547fb8a9a5d36a68fd38b3bd3578e59d3545a",
+          "size_bytes": 298261888,
+          "url": "https://civitai.com/api/download/models/3257589?fileId=3140780",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "civitai",
+          "destination": "models/loras/PlagueKind-tiddies-realismslider.safetensors",
+          "name": "PlagueKind-tiddies-realismslider.safetensors",
+          "sha256": "e5c8c275af58663a664ad2922cc10a248bff70b941043375d2c82d9cc55b7030",
+          "size_bytes": 77580824,
+          "url": "https://civitai.com/api/download/models/3229050?fileId=3111384",
+          "default_selected": true,
+          "parallel": true
         }
       ],
       "id": "minimax-h3-v2",
@@ -3450,6 +3652,356 @@
           "destination": "custom_nodes/comfyui_controlnet_aux/ckpts/JUGGHM/Metric3D/metric_depth_vit_small_800k.pth"
         }
       ]
+    },
+    {
+      "accent": "#5271ff",
+      "badge": "KRAST",
+      "custom_nodes": [
+        {
+          "install_requirements": true,
+          "name": "rgthree-comfy",
+          "ref": "bc48c6aaeca87bedbc14245d89f9bc6be37a630e",
+          "repo": "https://github.com/rgthree/rgthree-comfy.git"
+        },
+        {
+          "install_requirements": true,
+          "name": "ComfyUI_LC_Vision_nodes",
+          "ref": "ec0423fa88e5fde68c50d0fd722de78b294dd885",
+          "repo": "https://github.com/lonecatone23/ComfyUI_LC_Vision_nodes.git",
+          "required_node_types": [
+            "LCVisionLoader",
+            "LCVisionCaption"
+          ],
+          "post_install": "install.py"
+        },
+        {
+          "install_requirements": true,
+          "name": "ComfyUI_LC123_nodes",
+          "ref": "59f8963b907cbe54a915bffdd6757e23c8c619e5",
+          "repo": "https://github.com/lonecatone23/ComfyUI_LC123_nodes.git"
+        },
+        {
+          "name": "ComfyUI_LC_MaskMaker_nodes",
+          "repo": "https://github.com/lonecatone23/ComfyUI_LC_MaskMaker_nodes.git",
+          "ref": "3b834e4ab049518433171fd63bc8c4b3c1a427b9",
+          "install_requirements": true,
+          "required_node_types": [
+            "LCPersonMask"
+          ]
+        },
+        {
+          "install_requirements": true,
+          "name": "RES4LYF",
+          "ref": "cb2c312d979b3ab4aaca97a3b70f892f4be554f4",
+          "repo": "https://github.com/ClownsharkBatwing/RES4LYF.git"
+        },
+        {
+          "install_requirements": true,
+          "name": "ComfyUI-10sorLabs-Sampler",
+          "ref": "83888ddcafca7f5a07a62a75b6af0298d4f7e9cd",
+          "repo": "https://github.com/10sorlabs/ComfyUI-10sorLabs-Sampler.git",
+          "required_node_types": [
+            "10sorLabsAdvancedSampler"
+          ]
+        },
+        {
+          "name": "Bond-Node-Suite",
+          "repo": "https://github.com/bondngn-studios/Bond-Node-Suite.git",
+          "ref": "8d2f6ce3abd471442bfd6785226154ec605aea0a",
+          "install_requirements": true,
+          "required_node_types": [
+            "PromptJSONSelector",
+            "BatchIntPick",
+            "BatchStringPick",
+            "BondPromptArrayIterator",
+            "CartesianIndexDriverImg",
+            "CartesianIndexDriverImgPrmpt",
+            "RangeStepper",
+            "BondSwitch2to1",
+            "BondSwitch1to2",
+            "BondLoadImage",
+            "BondLoadImageFromPath",
+            "BondLoadVideoFromPath",
+            "BondLoadVideo",
+            "BondBatchImageLoader",
+            "BondShowText",
+            "BondReadMetadata",
+            "BondStripMetadata",
+            "BondGlobalMetadataSettings",
+            "BondSaveWithCustomMetadata",
+            "BondSaveVideoWithMetadata",
+            "BondText",
+            "BondTextConcatenate",
+            "BondSaveTextFile",
+            "BondBatchAudioLoader",
+            "BondResolution",
+            "BondBigNumber"
+          ]
+        }
+      ],
+      "description": "KRAST Raw BF16 with the advanced sampler, INT8 Qwen3-VL, WAN VAE, LC tools and seven LoRAs. SNN KRAST remains available separately.",
+      "estimated_size": "Approx. 37.9 GB",
+      "files": [
+        {
+          "auth": "none",
+          "destination": "models/diffusion_models/Krast-Raw-bf16.safetensors",
+          "name": "Krast-Raw-bf16.safetensors",
+          "sha256": "3b2c89871d08bb13e8bf166edb9fd2e23c1349b9b48a0e1cad095f3f03a03335",
+          "size_bytes": 25640200576,
+          "url": "https://huggingface.co/datasets/simbo926/KrastRaw/resolve/a23a479cd6a0c22359b18a1cc6df5f1636617eb1/Krast-Raw-bf16.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "civitai",
+          "destination": "models/text_encoders/qwen3vl_4b_instruct_heretic_7refusal_int8_convrot.safetensors",
+          "name": "qwen3vl_4b_instruct_heretic_7refusal_int8_convrot.safetensors",
+          "sha256": "e2ec7cf7f166ee6927144787a153ef02ea41f1f56c62878af68d7b5db59eae36",
+          "size_bytes": 5246908680,
+          "url": "https://civitai.com/api/download/models/3099765?fileId=2979509",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/lenovo_krea2.safetensors",
+          "name": "lenovo_krea2.safetensors",
+          "sha256": "6967840059e54d0ca6771ae00acdc5979266f761175a8c9380f23f1a3723e9a2",
+          "size_bytes": 114324736,
+          "url": "https://huggingface.co/Danrisi/Lenovo_Krea2/resolve/c74b36c91a1c3b876e06123dc14947fb43161939/lenovo_krea2_3000.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/RealisticSnapshotKrea2V2.safetensors",
+          "name": "RealisticSnapshotKrea2V2.safetensors",
+          "sha256": "bc064297da569e9f25fe362d8210b291093fad5fa4f59ea982fa4f7c4151e2bc",
+          "size_bytes": 1562410304,
+          "url": "https://huggingface.co/stormi2/realisticsnapshot2/resolve/c4c3516f714f7a3456f1b8f7a4ec96058f5e0dfb/RealisticSnapshotKrea2V2.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/(Krea 2) 8-Step Turbo Distill Rank 256 V2026.1.safetensors",
+          "name": "(Krea 2) 8-Step Turbo Distill Rank 256 V2026.1.safetensors",
+          "sha256": "ca178303453e1152d0e08a36240509b4711c3ccb7596915a20e910c973dd42ae",
+          "size_bytes": 1872209738,
+          "url": "https://huggingface.co/RunningHubAI/rh-krea2-turbo-distill-r256-lora/resolve/1bef456f4c44e4b2b9e18e87243e848d3c86f758/krea2_turbo_distill_r256.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "civitai",
+          "destination": "models/loras/Krea2-realism-V2.safetensors",
+          "name": "Krea2-realism-V2.safetensors",
+          "sha256": "fb0048ce3340adc2842ccfcc1a9a61a9773b6628b01ae5a2e139ca9c679e715d",
+          "size_bytes": 1562410344,
+          "url": "https://civitai.com/api/download/models/3090634?fileId=2970148",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/vae/wan21-vae.safetensors",
+          "name": "wan21-vae.safetensors",
+          "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+          "size_bytes": 253815318,
+          "url": "https://huggingface.co/wangkanai/wan21-vae/resolve/c8df74e1c6566116f0c060a2d0136847ccc49b6f/vae/wan/wan21-vae.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "civitai",
+          "destination": "models/loras/snofs_krea_v1_6.safetensors",
+          "name": "snofs_krea_v1_6.safetensors",
+          "sha256": "fb6448cadf5293b33b02d650974f6d94280f48315b237198876f0b6a75674f08",
+          "size_bytes": 1562410216,
+          "url": "https://civitai.com/api/download/models/3446779?fileId=3345891",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/breast_size_v2_krea2_loraholic.safetensors",
+          "name": "breast_size_v2_krea2_loraholic.safetensors",
+          "sha256": "24c2acd5d3bf88920a084984099928c85ed17c985d914b8ceb19a1731aafd07f",
+          "size_bytes": 35769968,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/b266d10e8737a7d7c80f69601d9b54035b2f1247/breast_size_v2_krea2_loraholic.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/ass_v2_krea2_loraholic.safetensors",
+          "name": "ass_v2_krea2_loraholic.safetensors",
+          "sha256": "06be93ed343ba85622819f931015c9c6910034cef81208c308fba03590e7ae42",
+          "size_bytes": 50051752,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/b266d10e8737a7d7c80f69601d9b54035b2f1247/ass_v2_krea2_loraholic.safetensors",
+          "default_selected": true,
+          "parallel": true
+        }
+      ],
+      "id": "krast",
+      "model_links": [],
+      "title": "KRAST",
+      "update_comfyui": true,
+      "system_packages": [
+        "ffmpeg",
+        "libimage-exiftool-perl"
+      ],
+      "comfyui_ref": "0044fea85e9e7d1bfadddbcae4140d52c21fbdcc",
+      "verify_model_choices": true,
+      "required_core_node_types": [
+        "UNETLoader",
+        "CLIPLoader",
+        "VAELoader",
+        "LoraLoaderModelOnly"
+      ],
+      "required_core_input_options": {
+        "CLIPLoader": {
+          "type": [
+            "krea2"
+          ]
+        }
+      }
+    },
+    {
+      "accent": "#5271ff",
+      "badge": "COMMUNITY",
+      "custom_nodes": [
+        {
+          "install_requirements": true,
+          "name": "RES4LYF",
+          "ref": "cb2c312d979b3ab4aaca97a3b70f892f4be554f4",
+          "repo": "https://github.com/ClownsharkBatwing/RES4LYF.git",
+          "required_node_types": [
+            "SeedGenerator"
+          ]
+        },
+        {
+          "name": "Bond-Node-Suite",
+          "repo": "https://github.com/bondngn-studios/Bond-Node-Suite.git",
+          "ref": "8d2f6ce3abd471442bfd6785226154ec605aea0a",
+          "install_requirements": true,
+          "required_node_types": [
+            "PromptJSONSelector",
+            "BatchIntPick",
+            "BatchStringPick",
+            "BondPromptArrayIterator",
+            "CartesianIndexDriverImg",
+            "CartesianIndexDriverImgPrmpt",
+            "RangeStepper",
+            "BondSwitch2to1",
+            "BondSwitch1to2",
+            "BondLoadImage",
+            "BondLoadImageFromPath",
+            "BondLoadVideoFromPath",
+            "BondLoadVideo",
+            "BondBatchImageLoader",
+            "BondShowText",
+            "BondReadMetadata",
+            "BondStripMetadata",
+            "BondGlobalMetadataSettings",
+            "BondSaveWithCustomMetadata",
+            "BondSaveVideoWithMetadata",
+            "BondText",
+            "BondTextConcatenate",
+            "BondSaveTextFile",
+            "BondBatchAudioLoader",
+            "BondResolution",
+            "BondBigNumber"
+          ]
+        }
+      ],
+      "description": "Install the editable Krea 2 Community workflow, Turbo FP8, Qwen encoder and VAE, three LoRAs and RES4LYF.",
+      "estimated_size": "Approx. 21.5 GB",
+      "files": [
+        {
+          "auth": "none",
+          "destination": "models/loras/skindetails_krea2_loraholic.safetensors",
+          "name": "skindetails_krea2_loraholic.safetensors",
+          "sha256": "9c8537c435fade7e2251c817d5d66512af0203a1496161a4d9e65af05874148b",
+          "size_bytes": 7203000,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/b266d10e8737a7d7c80f69601d9b54035b2f1247/skindetails_krea2_loraholic.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/RealisticSnapshotKrea2V2.safetensors",
+          "name": "RealisticSnapshotKrea2V2.safetensors",
+          "sha256": "bc064297da569e9f25fe362d8210b291093fad5fa4f59ea982fa4f7c4151e2bc",
+          "size_bytes": 1562410304,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/b266d10e8737a7d7c80f69601d9b54035b2f1247/RealisticSnapshotKrea2V2.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/loras/10sorLabs_PrettyGirls_LoRA_Krea2.safetensors",
+          "name": "10sorLabs_PrettyGirls_LoRA_Krea2.safetensors",
+          "sha256": "a05b51b298ba7d59fa763a5f82ee5c8d2c2cb0a02e8b66a559decfbccdae83ae",
+          "size_bytes": 469292632,
+          "url": "https://huggingface.co/gravedigga/loras/resolve/b266d10e8737a7d7c80f69601d9b54035b2f1247/10sorLabs_PrettyGirls_LoRA_Krea2.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+          "name": "krea2_turbo_fp8_scaled.safetensors",
+          "sha256": "eb4dd8c612cfd10f64f25b057e6e6bbcb5737c94a7372177e456dbf7579502f1",
+          "size_bytes": 13141730784,
+          "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71/diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/text_encoders/Qwen-3-VL-4B-Scaled-FP8.safetensors",
+          "name": "Qwen-3-VL-4B-Scaled-FP8.safetensors",
+          "sha256": "35d2897cb1796571616032131f23aabbc85343372cdc7861a560ef3535a4e903",
+          "size_bytes": 6020316384,
+          "url": "https://huggingface.co/hfmaster/models-moved/resolve/5b31b4d168315702592e8ee1130c9b794ca22b1c/qwen3vl/Qwen-3-VL-4B-Scaled-FP8.safetensors",
+          "default_selected": true,
+          "parallel": true
+        },
+        {
+          "auth": "none",
+          "destination": "models/vae/Qwen_Image-VAE.safetensors",
+          "name": "Qwen_Image-VAE.safetensors",
+          "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+          "size_bytes": 253806246,
+          "url": "https://huggingface.co/QuantStack/Qwen-Image-Edit-GGUF/resolve/5cf642dd2b94af2a558ec06a9dde255c673e1fdf/VAE/Qwen_Image-VAE.safetensors",
+          "default_selected": true,
+          "parallel": true
+        }
+      ],
+      "id": "krea-2-community",
+      "title": "Krea 2 Community",
+      "update_comfyui": true,
+      "system_packages": [
+        "ffmpeg",
+        "libimage-exiftool-perl"
+      ],
+      "comfyui_ref": "0044fea85e9e7d1bfadddbcae4140d52c21fbdcc",
+      "required_core_node_types": [
+        "ResolutionSelector",
+        "UNETLoader",
+        "VAELoader",
+        "CLIPLoader",
+        "LoraLoaderModelOnly"
+      ],
+      "verify_model_choices": true,
+      "required_core_input_options": {
+        "CLIPLoader": {
+          "type": [
+            "krea2"
+          ]
+        }
+      }
     }
   ]
 }

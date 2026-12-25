@@ -72,8 +72,8 @@ def test_health_and_public_catalog() -> None:
         response = client.get("/api/catalog")
         assert response.status_code == 200
         workflows = response.json()["workflows"]
-        assert len(workflows) == 11
-        assert sum(not item.get("disabled", False) for item in workflows) == 11
+        assert len(workflows) == 14
+        assert sum(not item.get("disabled", False) for item in workflows) == 14
         assert "files" not in workflows[0]
         assert "custom_nodes" not in workflows[0]
         assert "url" not in workflows[0]
@@ -141,6 +141,7 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
     assert [item["id"] for item in enabled] == [
         "krea-2-extended",
         "image-edit",
+        "h3-motion-control",
         "motion-control",
         "motion-control-god-edition",
         "minimax-h3",
@@ -150,6 +151,8 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
         "minimax-h3-v2",
         "krea2-pro",
         "openjutsu-genjutsu",
+        "krast",
+        "krea-2-community",
     ]
     assert {
         "image-generation",
@@ -1461,7 +1464,7 @@ def test_comfyui_manager_restart_waits_until_comfyui_is_ready(monkeypatch) -> No
         async def get(self, url: str):
             if url.endswith("/manager/version"):
                 return Response(200)
-            return Response(next(states))
+            return launcher_app.httpx.Response(next(states), json={"system": {}, "devices": []})
 
         async def post(self, _url: str, **_kwargs):
             raise launcher_app.httpx.RemoteProtocolError("expected reboot disconnect")

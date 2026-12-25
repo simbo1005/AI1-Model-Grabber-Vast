@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from launcher import mirrors, openjutsu
+from launcher import mirrors, openjutsu, viggle, workflow_files
 from launcher.runtime_profiles import RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
@@ -1284,6 +1284,21 @@ class ComfyServiceState:
         return asdict(self)
 
 
+def comfy_ready(response: httpx.Response, path: str = "/system_stats") -> bool:
+    """A provider's HTTP 200 loading page cannot accept a workflow."""
+    if response.status_code != 200:
+        return False
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    if not isinstance(body, dict):
+        return False
+    if path == "/dsnn/runtime":
+        return body.get("supports_isolation") is True
+    return isinstance(body.get("system"), dict) and isinstance(body.get("devices"), list)
+
+
 class ComfyServiceController:
     def __init__(self) -> None:
         self.state = ComfyServiceState()
@@ -1318,7 +1333,7 @@ class ComfyServiceController:
     async def _is_ready(self, client: httpx.AsyncClient) -> bool:
         try:
             response = await client.get(f"{COMFYUI_LOCAL_URL}/system_stats")
-            return response.status_code == 200
+            return comfy_ready(response)
         except httpx.RequestError:
             return False
 
@@ -1505,11 +1520,16 @@ class JobController:
                 if workflow.get("required_core_node_types"):
                     checks.append({"name": "ComfyUI core",
                                    "required_node_types": workflow["required_core_node_types"],
-                                   "required_input_options": workflow.get("required_core_input_options", {})})
-                await self._verify_custom_nodes(checks)
+                                   "required_input_options": workflow_files.required_options(workflow)})
+                registry = await self._verify_custom_nodes(checks)
                 if workflow.get("require_sage_attention"):
                     await verify_attention(COMFYUI_LOCAL_URL)
                 if workflow["id"] == openjutsu.ID:
+                    self.update(stage="installing", message="Writing editable OpenJutsu workflows for ComfyUI…")
+                    await asyncio.to_thread(
+                        openjutsu.install_graphs, openjutsu.installation(COMFYUI_DIR),
+                        COMFYUI_DIR, openjutsu.selected(workflow), registry,
+                    )
                     self.update(stage="starting", message="Checking OpenJutsu and the local proxy…")
                     await openjutsu.services.start(
                         COMFYUI_DIR, COMFYUI_LOCAL_URL, workflow, self.check_cancelled
@@ -1620,7 +1640,7 @@ class JobController:
                 if COMFYUI_DIR.is_dir() and python.is_file():
                     try:
                         response = await client.get(f"{COMFYUI_LOCAL_URL}{path}")
-                        if response.status_code == 200:
+                        if comfy_ready(response, path):
                             return
                     except httpx.HTTPError:
                         pass
@@ -1770,6 +1790,7 @@ class JobController:
             max(0, int(file_spec.get("size_bytes", 0))) for file_spec in files
         )
         completed_bytes = 0
+        failed_files = []
         download_ceiling = 88 if nodes else 99
         self.update(
             stage="downloading",
@@ -1804,12 +1825,17 @@ class JobController:
                     raise
                 except Exception as exc:
                     self.record_diagnostic("download", name, started, result="failed")
+                    failed_files.append(Path(file_spec["destination"]).name)
                     self.add_warning(f"{name}: {exc}")
                     self.update(
                         message=f"{name} failed — skipped; continuing setup…",
                         percent=((index + 1) / max(len(files), 1)) * download_ceiling,
                         bytes_per_second=0,
                     )
+
+        if failed_files and workflow.get("id") in {"h3-motion-control", "krea-2-community", "krast"}:
+            raise RuntimeError("Selected models failed to download. See Skipped items, then retry: "
+                               + ", ".join(failed_files))
 
         if workflow.get("hf_cache_snapshots"):
             selected = {file["destination"] for file in files}
@@ -1838,6 +1864,8 @@ class JobController:
             await self._apply_model_links(model_links)
         if workflow.get("id") == openjutsu.ID:
             await openjutsu.prepare(self, workflow, COMFYUI_DIR)
+        if workflow.get("id") == "krea-2-community":
+            workflow_files.install_community(COMFYUI_DIR)
         if workflow.get("prepare_krast_placeholder"):
             self.update(stage="installing", message="Preparing the reference-image input…")
             await ensure_placeholder(COMFYUI_LOCAL_URL)
@@ -2336,7 +2364,12 @@ class JobController:
                 raise RuntimeError(f"Could not place {source.name} for its custom node.")
 
     async def _install_custom_node(self, node: dict[str, Any]) -> None:
-        if node.get("source") == "image_bundle":
+        if node.get("source") == "viggle_hf":
+            destination = await viggle.install(
+                node, self.node_directory, self._run_process,
+                hf_download_environment(requires_token=False),
+            )
+        elif node.get("source") == "image_bundle":
             destination = await prepare_bundled_node(node, self.node_directory)
         else:
             destination = await prepare_repository(node, self.node_directory, self.node_run)
@@ -2374,9 +2407,9 @@ class JobController:
             lambda message: self.update(stage="installing", message=message, bytes_per_second=0),
         )
 
-    async def _verify_custom_nodes(self, nodes: list[dict[str, Any]]) -> None:
+    async def _verify_custom_nodes(self, nodes: list[dict[str, Any]]) -> dict[str, Any]:
         if not nodes:
-            return
+            return {}
         self.check_cancelled()
         self.update(stage="verifying", message="Verifying custom nodes in ComfyUI…", bytes_per_second=0)
         try:
@@ -2405,6 +2438,7 @@ class JobController:
         if failures:
             names = "; ".join(f"{check['name']}: {check['message']}" for check in failures)
             raise RuntimeError("Custom nodes are not ready. " + names)
+        return registry
 
     async def _install_custom_nodes(self, nodes: list[dict[str, Any]]) -> None:
         self.node_directory.mkdir(parents=True, exist_ok=True)

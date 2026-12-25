@@ -86,18 +86,17 @@ ComfyUI service on `127.0.0.1:18188`.
 
 ## Workflow catalog
 
-The catalog contains six installers:
+The catalog includes 14 installers. Expand a tile to see the selected files and their total size.
 
-- Krea 2 Extended (approximately 84.9 GB with every optional resource selected)
-- Image Edit (approximately 17.8 GB)
-- WAN Motion Control (approximately 45.4 GB)
-- Motion Control GOD Edition (approximately 61.3 GB)
-- MiniMax H3 (approximately 63.4 GB)
-- KRQW2.1 (approximately 44.3 GB)
+- MiniMax H3 Motion Control, WAN Motion Control and Motion Control GOD Edition
+- MiniMax H3, MiniMax H3 V2 and DarkDesire H3
+- Krea 2 Extended, Krea2 Pro, Krea 2 Community and Image Edit
+- KRQW2.1, KRAST and SNN KRAST
+- Openjutsu-Genjutsu Testing
 
 KRQW2.1 installs REDGPT FP8, Krea 2 Turbo FP8, its Civitai LoRA, Qwen3-VL
 8B BF16 and 4B FP8 text encoders, Qwen Image 2.1 VAE BF16 and Krea 2 Real VAE.
-Its seven resources are selected by default in the expandable tile. Files already
+Expand the tile to change the selection. Files already
 installed by another preset are verified and reused. The preset updates ComfyUI
 before setup and installs six pinned node packs: rgthree, Custom Scripts,
 SeedVR2 Video Upscaler, Easy Use, Regeneration Gate and Bond Node Suite. The gate retains its
@@ -320,7 +319,11 @@ options, plus space for ComfyUI, dependencies, temporary files, source videos an
    If you lose the installing browser's cookies, restart the launcher and run setup again.
    Go to **Object swap → From picture** and review the
    prepared image before rendering. In ComfyUI open the Openjutsu-Genjutsu Testing
-   workflow folder and replace sample input filenames. Local edits are preserved.
+   workflow folder, select an editable JSON graph and choose your own input media.
+   The launcher uses the running server's node definitions to build 14 editable
+   canvases, or 17 with Ideogram. API templates stay in the app's exports folder.
+   Running setup again replaces unchanged legacy API copies in the sidebar and
+   preserves edited files. Some utility graphs are individual stages of the web app.
 5. The web services run with the launcher. After a container restart, select the
    same options and install again to verify existing files and restart the services.
    The compiled web app is reused for the same version.
@@ -342,3 +345,20 @@ these changes in **From picture** when the corresponding resources are selected.
 - H3 attention defaults to SageAttention 2.2. PyTorch SDPA is available for comparison.
   Sol-Attn and Spark-Attn are experimental sparse options. They can change results and
   fall back to dense attention for unsupported layers or short sequences.
+
+## December pipeline additions
+
+For the new 10sorlabs motion workflow, install **MiniMax H3 Motion Control**.
+It uses the isolated CUDA 13 runtime and requires an NVIDIA 580+ driver and
+a grabber image with the runtime bridge. Keep all nine model files selected
+(about 68.1 GB). The launcher downloads them from Hugging Face, including a
+hash-matched copy of REDGPT. It fetches only the two pinned Viggle source files
+and verifies the four Remake nodes plus Video Helper Suite after restarting ComfyUI.
+Load your motion workflow in that ComfyUI session. The upstream tile provides
+resources, not a workflow JSON. The older WAN tiles remain available.
+
+**MiniMax H3 V2** adds two LoRAs. **KRAST** includes the upstream advanced
+sampler and uses the existing Hugging Face dataset for KRAST Raw. Keep using
+**SNN KRAST** for the customized stack. **Krea 2 Community** installs the
+[editable upstream workflow](https://github.com/10sorlabs/AI1-Model-Grabber/blob/de6f76a01546cd0ab77b8d4013ec1ee48719f2e9/workflows/10sorLabs_Krea2_Image_Community_Edition.json)
+in ComfyUI's Workflows sidebar. User edits are preserved.
