@@ -47,6 +47,9 @@ def test_prism_nodes_cover_graphs_and_install_without_overwriting(tmp_path):
     target = asyncio.run(prism.install(local, nodes, None))
     assert (target / "requirements.txt").is_file()
     assert asyncio.run(prism.install(local, nodes, None)) == target
+    (target / "requirements.txt").write_text("opencv-python-headless==4.12.0.88\n")
+    assert asyncio.run(prism.install(local, nodes, None)) == target
+    assert (target / "requirements.txt").read_text() == "opencv-python-headless==4.14.0.94\n"
     (target / "cast.py").write_text("# local edit")
     with pytest.raises(RuntimeError, match="Preserving changed files"):
         asyncio.run(prism.install(local, nodes, None))

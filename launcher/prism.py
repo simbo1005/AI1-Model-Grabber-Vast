@@ -20,6 +20,7 @@ K6 = Source(
 EXAMPLE = "example_workflows/Kandinsky 6.0 Video Super Resolution.json"
 NODES = "SNN-Prism"
 SR = "kandinsky6-sr"
+PREVIEW_WITH_OLD_OPENCV = "a4e370edb8924774c74d0b8e5af1f8533be644ae68eb26402eb3a1cb4607bc8b"
 
 
 def tree_hash(root: Path) -> str:
@@ -56,8 +57,18 @@ async def install(node, root: Path, run) -> Path:
     if target.is_symlink():
         raise RuntimeError(f"Preserving symlink at {target}.")
     if target.exists():
-        if target.is_dir() and await asyncio.to_thread(tree_hash, target) == node["sha256"]:
+        current = await asyncio.to_thread(tree_hash, target) if target.is_dir() else None
+        if current == node["sha256"]:
             return target
+        if node["name"] == NODES and current == PREVIEW_WITH_OLD_OPENCV:
+            # Auto-update may have left this exact preview on disk before pip
+            # rejected its NumPy cap. Only its requirements file changed.
+            with tempfile.TemporaryDirectory(dir=root.parent) as temp:
+                replacement = Path(temp) / "requirements.txt"
+                shutil.copyfile(ASSETS / "nodes/requirements.txt", replacement)
+                replacement.replace(target / "requirements.txt")
+            if tree_hash(target) == node["sha256"]:
+                return target
         raise RuntimeError(f"Preserving changed files in {target}. Move that folder aside and retry.")
     with tempfile.TemporaryDirectory(prefix=".prism-", dir=root.parent) as temp:
         staging = Path(temp) / "source"

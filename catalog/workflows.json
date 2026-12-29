@@ -4289,8 +4289,8 @@
         {
           "name": "SNN-Prism",
           "source": "prism_bundle",
-          "ref": "a4e370edb8924774c74d0b8e5af1f8533be644ae",
-          "sha256": "a4e370edb8924774c74d0b8e5af1f8533be644ae68eb26402eb3a1cb4607bc8b",
+          "ref": "a464fd3dee277c4d51076cadfef023acd6e6b30c",
+          "sha256": "a464fd3dee277c4d51076cadfef023acd6e6b30ce407647a95235513167c3809",
           "install_requirements": true,
           "required_node_types": [
             "SNNPrismBackground",

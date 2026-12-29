@@ -59,7 +59,7 @@ def main() -> int:
         if node.get("source") not in {"image_bundle", "viggle_hf", "prism_bundle"}
     }
     failures: list[str] = []
-    if (prism.ASSETS / "nodes/requirements.txt").read_text().splitlines() != ["opencv-python-headless==4.12.0.88"]:
+    if (prism.ASSETS / "nodes/requirements.txt").read_text().splitlines() != ["opencv-python-headless==4.14.0.94"]:
         failures.append("Unreviewed bundled Prism dependencies.")
     for name, repo, ref in sorted(nodes):
         if not re.fullmatch(r"[0-9a-f]{40}", ref):
