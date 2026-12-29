@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from functools import partial
 from html import escape
 import os
 from pathlib import Path
@@ -18,13 +19,13 @@ import httpx
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 
+from launcher.github_sources import OPENJUTSU, stage_source
 from launcher.node_setup import install_requirements
 from .canvas import install_graphs
 
 ID = "openjutsu-genjutsu"
 ASSETS = Path(__file__).resolve().parent
-REPO = "https://github.com/D3voz/openjutsu.git"
-REV = "7fe118bb5a61fcfac0148e1bfea3dd29884dbf26"
+REV = OPENJUTSU.revision
 PROXY = "http://127.0.0.1:8189"
 OPTIONS = {
     "fastforks": "FastForks 0.5 · Metric3D Large normals (non-commercial)",
@@ -92,9 +93,8 @@ async def build(root, run, progress):
     # final path because its entry points contain absolute shebangs.
     with tempfile.TemporaryDirectory(prefix="stage-", dir=root) as staging:
         app = Path(staging) / "app"
-        await command("git", "init", "-q", app)
-        await command("git", "fetch", "--no-tags", "--depth=1", REPO, REV, cwd=app)
-        await command("git", "checkout", "--detach", REV, cwd=app)
+        progress("Downloading and verifying the pinned OpenJutsu source…")
+        await stage_source(OPENJUTSU, app, partial(run, cwd=root, env=env, timeout=600))
         await command("git", "apply", ASSETS / "web.patch", cwd=app)
         shutil.copyfile(ASSETS / "dsnn.ts", app / "lib/dsnn.ts")
         shutil.copyfile(ASSETS / "export.ts", app / "export.ts")

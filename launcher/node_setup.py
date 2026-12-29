@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from launcher import mirrors
+from launcher.github_sources import SAM2, stage_source
 
 RunProcess = Callable[..., Awaitable[tuple[int, str]]]
 
@@ -116,6 +117,19 @@ async def install_requirements(
     with tempfile.TemporaryDirectory(prefix="dsnn-node-requirements-") as directory:
         constraints = Path(directory) / "constraints.txt"
         constraints.write_text("\n".join(protected) + "\n", encoding="utf-8")
+        # Impact Pack lists an unpinned git+ dependency. Give pip a verified
+        # local source tree instead of letting it perform a partial Git clone.
+        if requirements.parent.name.casefold() == "comfyui-impact-pack":
+            lines = requirements.read_text(encoding="utf-8").splitlines()
+            sam2_url = f"git+https://github.com/{SAM2.repo}"
+            if any(line.strip() == sam2_url for line in lines):
+                source = Path(directory) / "sam2"
+                await stage_source(SAM2, source, run)
+                requirements = Path(directory) / "requirements.txt"
+                requirements.write_text(
+                    "".join((source.as_uri() if line.strip() == sam2_url else line) + "\n"
+                            for line in lines), encoding="utf-8",
+                )
         command = [
             python, "-m", "pip", "install", "--disable-pip-version-check",
             "--timeout", "30", "--retries", "3", "--no-build-isolation",
