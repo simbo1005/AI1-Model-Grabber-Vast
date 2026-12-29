@@ -313,10 +313,15 @@ index 9dece20..794da79 100644
      // _getActiveHandles() is undocumented; if it ever finds no listening server, this fails closed.
      const handles = (process as unknown as { _getActiveHandles(): unknown[] })._getActiveHandles();
 diff --git a/lib/http.ts b/lib/http.ts
-index abb8793..31a5463 100644
+index abb8793..940df33 100644
 --- a/lib/http.ts
 +++ b/lib/http.ts
-@@ -56,8 +56,23 @@ function recordFailure(client: string, now: number) {
+@@ -1,3 +1,4 @@
++import { videoWithAudio } from "./audio.ts";
+ import { createHash, timingSafeEqual } from "node:crypto";
+ import { openAsBlob } from "node:fs";
+ import { mkdir, mkdtemp, open as openFile, rm, type FileHandle } from "node:fs/promises";
+@@ -56,8 +57,23 @@ function recordFailure(client: string, now: number) {
    }
  }
 
@@ -340,6 +345,20 @@ index abb8793..31a5463 100644
    if (password) {
      const encoded = request.headers.get("Authorization")?.match(/^Basic\s+(\S+)$/i)?.[1] ?? "";
      const client = request.headers.get("X-Forwarded-For")?.split(",").at(-1)?.trim() ?? "";
+@@ -250,6 +266,13 @@ export async function readFormData(request: Request, checks: Record<string, File
+       }
+     }
+     if (state !== "end") throw malformed();
++    const video = form.get("video");
++    if (checks.video?.signature === VIDEO_SIGNATURE && video instanceof StoredFile && video.size) {
++      const prepared = await videoWithAudio(video.path, request.signal);
++      if (prepared !== video.path) {
++        form.set("video", new StoredFile(await openAsBlob(prepared), video.name, video.type, prepared));
++      }
++    }
+     return { form, dispose };
+   } catch (error) {
+     await reader.cancel().catch(() => {});
 diff --git a/app/api/dsnn-launch/route.ts b/app/api/dsnn-launch/route.ts
 new file mode 100644
 index 0000000..7c17d09
@@ -452,3 +471,54 @@ index 0000000..0b9aa0a
 +  assert.equal(api(base)?.status, 401);
 +  assert.equal((await send(ticket)).status, 403);
 +});
+diff --git a/test/dsnn-audio.test.ts b/test/dsnn-audio.test.ts
+new file mode 100644
+index 0000000..641bb12
+--- /dev/null
++++ b/test/dsnn-audio.test.ts
+@@ -0,0 +1,45 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { readFormData, StoredFile, VIDEO_SIGNATURE } from "../lib/http.ts";
++
++function ffmpeg(...args: string[]) {
++  return execFileSync("ffmpeg", ["-nostdin", "-v", "error", ...args], { timeout: 15000 });
++}
++
++for (const ext of ["mp4", "mov", "mkv", "webm", "avi", "with-audio.mp4"]) {
++  const withAudio = ext === "with-audio.mp4";
++  test(`OpenJutsu upload preserves frames and ${withAudio ? "original audio" : "supplies silence"} (${ext})`, async t => {
++    const dir = mkdtempSync(join(tmpdir(), "openjutsu-fixture-"));
++    t.after(() => rmSync(dir, { recursive: true, force: true }));
++    const name = "clip." + ext;
++    const source = join(dir, name);
++    const codec = ext === "webm" ? "libvpx" : ext === "avi" ? "mpeg4" : "libx264";
++    ffmpeg("-f", "lavfi", "-i", "testsrc2=size=128x80:rate=24:duration=1",
++      ...(withAudio ? ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1"] : ["-an"]),
++      "-threads", "1", "-c:v", codec, source);
++    const data = new FormData();
++    const bytes = readFileSync(source);
++    data.set("video", new File([bytes], name, { type: "video/" + ext }));
++    const upload = await readFormData(new Request("http://localhost/api/jobs", { method: "POST", body: data }),
++      { video: { signature: VIDEO_SIGNATURE, error: "invalid clip" } });
++    const file = upload.form.get("video");
++    try {
++      assert.ok(file instanceof StoredFile);
++      assert.equal(file.name, name);
++      assert.ok(readFileSync(file.path).equals(Buffer.from(await file.arrayBuffer())));
++      if (withAudio) assert.ok(readFileSync(file.path).equals(bytes));
++      const frames = (path: string) => ffmpeg("-i", path, "-map", "0:v:0", "-vf", "settb=1/24,setpts=N", "-vsync", "0", "-f", "rawvideo", "-");
++      assert.ok(frames(source).equals(frames(file.path)), "decoded video frames changed");
++      const samples = ffmpeg("-i", file.path, "-map", "0:a:0", "-f", "s16le", "-");
++      assert.ok(samples.length >= 48000 * (withAudio ? 1 : 2) * 2, "audio ends early");
++      assert.equal(samples.some(byte => byte !== 0), withAudio);
++    } finally {
++      await upload.dispose();
++    }
++    assert.equal(existsSync(file.path), false);
++  });
++}

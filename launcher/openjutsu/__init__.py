@@ -38,7 +38,7 @@ OPTIONS = {
 
 def installation(comfy):
     digest = hashlib.sha256(REV.encode())
-    for name in ("web.patch", "dsnn.ts", "export.ts", "__init__.py"):
+    for name in ("web.patch", "dsnn.ts", "audio.ts", "export.ts", "__init__.py"):
         digest.update((ASSETS / name).read_bytes())
     return comfy.parent / ".dsnn-openjutsu" / digest.hexdigest()[:16]
 
@@ -96,7 +96,8 @@ async def build(root, run, progress):
         progress("Downloading and verifying the pinned OpenJutsu source…")
         await stage_source(OPENJUTSU, app, partial(run, cwd=root, env=env, timeout=600))
         await command("git", "apply", ASSETS / "web.patch", cwd=app)
-        shutil.copyfile(ASSETS / "dsnn.ts", app / "lib/dsnn.ts")
+        for name in ("dsnn.ts", "audio.ts"):
+            shutil.copyfile(ASSETS / name, app / "lib" / name)
         shutil.copyfile(ASSETS / "export.ts", app / "export.ts")
         await command(tools / "python", "patch_proxy.py", cwd=app)
         await command(tools / "node", "--experimental-strip-types", "export.ts", cwd=app)
