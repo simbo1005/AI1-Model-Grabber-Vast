@@ -504,6 +504,15 @@ def test_motion_control_god_edition_matches_the_workflow_export() -> None:
         if item["id"] == "motion-control-god-edition"
     )
 
+    bundle = [f for f in installer["files"] if f.get("option") == "ideogram"]
+    assert {f["name"] for f in bundle} == {
+        "ideogram_4.6_int8_convrot.safetensors", "qwen3vl_8b_int8_convrot.safetensors",
+        "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors", "flux2-vae.safetensors",
+    }
+    assert len(bundle) == 4 and all(f["default_selected"] is False for f in bundle)
+    all_files = launcher_app.workflow_with_selected_resources(installer, [f["destination"] for f in installer["files"]])
+    assert len(all_files["files"]) == 18
+    installer = launcher_app.workflow_with_selected_resources(installer, None)
     assert installer["estimated_size"] == "Approx. 61.3 GB"
     assert sum(item["size_bytes"] for item in installer["files"]) == 61_317_797_596
     assert installer["update_comfyui"] is True

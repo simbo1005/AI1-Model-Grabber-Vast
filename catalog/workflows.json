@@ -1200,6 +1200,50 @@
           "sha256": "e55fd00f3cc184e3c65961f4bb827a9da022e78eed36b055242c0ac30000d533",
           "auth": "none",
           "parallel": true
+        },
+        {
+          "name": "ideogram_4.6_int8_convrot.safetensors",
+          "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+          "destination": "models/diffusion_models/ideogram_4.6_int8_convrot.safetensors",
+          "auth": "huggingface",
+          "sha256": "065b12b2ccd96cf7a79a89d8bb8bd932e7fd756b24ed249c980d1a712042d5af",
+          "size_bytes": 9588217306,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ideogram"
+        },
+        {
+          "name": "qwen3vl_8b_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/6676014092425d9eb192d4f2974b5f04d5d6ca02/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+          "destination": "models/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+          "auth": "none",
+          "sha256": "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f",
+          "size_bytes": 9350798360,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ideogram"
+        },
+        {
+          "name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+          "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/d93b2476272e07ca999f8931ed950b7d8691c2ac/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+          "destination": "models/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+          "auth": "huggingface",
+          "sha256": "6619532aa6cd3ee869a5efeb7f808b35fbdf48c0e96e52bcba24fdcedf2670c0",
+          "size_bytes": 840052936,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ideogram"
+        },
+        {
+          "name": "flux2-vae.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/Ideogram-4/resolve/2aa6c75ce6d5fabded0ca4d0f76abbfaf8edc87d/vae/flux2-vae.safetensors",
+          "destination": "models/vae/flux2-vae.safetensors",
+          "auth": "none",
+          "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+          "size_bytes": 336211292,
+          "parallel": true,
+          "default_selected": false,
+          "option": "ideogram"
         }
       ],
       "model_links": [
