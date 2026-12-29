@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from launcher import mirrors, openjutsu, viggle, workflow_files
+from launcher import mirrors, openjutsu, prism, viggle, workflow_files
 from launcher.runtime_profiles import RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
@@ -525,7 +525,7 @@ def public_catalog() -> dict[str, Any]:
             "category": category,
             "category_label": category_labels.get(category, "Supporting resources"),
             **({"option": file_spec["option"], "category": file_spec["option"],
-                "category_label": openjutsu.OPTIONS[file_spec["option"]]} if file_spec.get("option") else {}),
+                "category_label": (openjutsu.OPTIONS | prism.OPTIONS)[file_spec["option"]]} if file_spec.get("option") else {}),
             "size_bytes": max(0, int(file_spec.get("size_bytes", 0))),
             "selected_by_default": file_spec.get("default_selected", True) is not False,
         }
@@ -1522,6 +1522,11 @@ class JobController:
                                    "required_node_types": workflow["required_core_node_types"],
                                    "required_input_options": workflow_files.required_options(workflow)})
                 registry = await self._verify_custom_nodes(checks)
+                if workflow["id"] == prism.ID:
+                    self.update(stage="installing", message="Installing SNN Prism workflows in ComfyUI…")
+                    await asyncio.to_thread(
+                        prism.publish_graphs, runtime_controller.folder / "user", self.node_directory,
+                    )
                 if workflow.get("require_sage_attention"):
                     await verify_attention(COMFYUI_LOCAL_URL)
                 if workflow["id"] == openjutsu.ID:
@@ -1833,7 +1838,7 @@ class JobController:
                         bytes_per_second=0,
                     )
 
-        if failed_files and workflow.get("id") in {"h3-motion-control", "krea-2-community", "krast"}:
+        if failed_files and workflow.get("id") in {prism.ID, "h3-motion-control", "krea-2-community", "krast"}:
             raise RuntimeError("Selected models failed to download. See Skipped items, then retry: "
                                + ", ".join(failed_files))
 
@@ -2369,6 +2374,8 @@ class JobController:
                 node, self.node_directory, self._run_process,
                 hf_download_environment(requires_token=False),
             )
+        elif node.get("source") in {"prism_bundle", "prism_sr"}:
+            destination = await prism.install(node, self.node_directory, self.node_run)
         elif node.get("source") == "image_bundle":
             destination = await prepare_bundled_node(node, self.node_directory)
         else:
@@ -2394,6 +2401,8 @@ class JobController:
                 )
             if returncode:
                 raise RuntimeError(f"Dependencies failed for {node['name']}: {output[-1500:]}")
+        if node.get("source") == "prism_bundle":
+            await prism.check_opencv(self.node_python, self.node_run)
         await install_reviewed_post_install(
             node, destination, self.node_python,
             self.node_run, SOURCE_ROOT / "launcher" / "requirements" / "krast-vision.txt",

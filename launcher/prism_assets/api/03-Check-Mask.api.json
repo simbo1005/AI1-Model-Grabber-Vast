@@ -1,0 +1,70 @@
+{
+  "1": {
+    "class_type": "LoadVideo",
+    "inputs": {
+      "file": "source.mp4"
+    },
+    "_meta": {
+      "title": "Original footage"
+    }
+  },
+  "2": {
+    "class_type": "SNNPrismSource",
+    "inputs": {
+      "video": [
+        "1",
+        0
+      ],
+      "start_seconds": 0.0,
+      "duration_seconds": 5.0,
+      "short_edge": "768"
+    },
+    "_meta": {
+      "title": "Cut  /  source timing"
+    }
+  },
+  "3": {
+    "class_type": "SNNPrismTrack",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "region": "Person",
+      "description": "person",
+      "grow_px": 8,
+      "feather_px": 5,
+      "track_id": 0,
+      "confidence": 0.35,
+      "face_size_limit": 0.32
+    },
+    "_meta": {
+      "title": "Track a person"
+    }
+  },
+  "4": {
+    "class_type": "SNNPrismReview",
+    "inputs": {
+      "edit": [
+        "3",
+        0
+      ],
+      "samples": 8
+    },
+    "_meta": {
+      "title": "Sample the mask"
+    }
+  },
+  "5": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Mask review  /  teal = edit"
+    }
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "id": "8198b4ac-d3b9-57c2-805f-e7e12c8bf7a3",
+  "revision": 1,
+  "last_node_id": 102,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "title": "Original footage",
+      "pos": [
+        24,
+        237
+      ],
+      "size": [
+        416,
+        420
+      ],
+      "order": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "source.mp4"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 2,
+      "type": "SNNPrismSource",
+      "title": "Cut  /  source timing",
+      "pos": [
+        24,
+        752
+      ],
+      "size": [
+        416,
+        166
+      ],
+      "order": 1,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "SNN_CLIP",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSource"
+      },
+      "widgets_values": [
+        0.0,
+        5.0,
+        "768"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 3,
+      "type": "SNNPrismTrack",
+      "title": "Track a person",
+      "pos": [
+        530,
+        237
+      ],
+      "size": [
+        436,
+        300
+      ],
+      "order": 2,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "SNN_CLIP",
+          "link": 2
+        },
+        {
+          "name": "manual_mask",
+          "type": "MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "edit",
+          "type": "SNN_EDIT",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "visible_mask",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismTrack"
+      },
+      "widgets_values": [
+        "Person",
+        "person",
+        0,
+        0.35,
+        8,
+        5,
+        0.32
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 4,
+      "type": "SNNPrismReview",
+      "title": "Sample the mask",
+      "pos": [
+        530,
+        608
+      ],
+      "size": [
+        436,
+        90
+      ],
+      "order": 3,
+      "inputs": [
+        {
+          "name": "edit",
+          "type": "SNN_EDIT",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismReview"
+      },
+      "widgets_values": [
+        8
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 5,
+      "type": "PreviewImage",
+      "title": "Mask review  /  teal = edit",
+      "pos": [
+        530,
+        770
+      ],
+      "size": [
+        436,
+        225
+      ],
+      "order": 4,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 101,
+      "type": "Note",
+      "title": "SNN   /   Check Mask",
+      "pos": [
+        24,
+        80
+      ],
+      "size": [
+        418,
+        91
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Upload the original clip. Set the start time and duration below. Sound is kept when present. The output follows the source aspect ratio."
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 102,
+      "type": "Note",
+      "title": "SNN   /   Check Mask",
+      "pos": [
+        530,
+        80
+      ],
+      "size": [
+        438,
+        91
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Teal marks the editable area. Set track_id to select one person. In ComfyUI, run only the preview output to check before sampling."
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "VIDEO"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "SNN_CLIP"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "SNN_EDIT"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "01   /   SOURCE",
+      "bounding": [
+        0,
+        0,
+        466,
+        1070
+      ],
+      "color": "#4caca6",
+      "font_size": 25,
+      "flags": {},
+      "id": 1
+    },
+    {
+      "title": "02   /   SUBJECT",
+      "bounding": [
+        506,
+        0,
+        486,
+        1030
+      ],
+      "color": "#9072bd",
+      "font_size": 25,
+      "flags": {},
+      "id": 2
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.84,
+      "offset": [
+        150,
+        140
+      ]
+    }
+  },
+  "version": 0.4
+}

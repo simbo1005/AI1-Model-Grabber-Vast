@@ -1,0 +1,356 @@
+{
+  "id": "72ab7bad-7950-5ad9-ac2a-2872e6463a0b",
+  "revision": 1,
+  "last_node_id": 102,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "title": "Original footage",
+      "pos": [
+        24,
+        237
+      ],
+      "size": [
+        416,
+        420
+      ],
+      "order": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "source.mp4"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 2,
+      "type": "SNNPrismSource",
+      "title": "Cut  /  source timing",
+      "pos": [
+        24,
+        752
+      ],
+      "size": [
+        416,
+        166
+      ],
+      "order": 1,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "SNN_CLIP",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSource"
+      },
+      "widgets_values": [
+        0.0,
+        5.0,
+        "768"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 6,
+      "type": "SNNPrismUnpack",
+      "title": "Frames and soundtrack",
+      "pos": [
+        24,
+        980
+      ],
+      "size": [
+        416,
+        65
+      ],
+      "order": 2,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "SNN_CLIP",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            5
+          ],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismUnpack"
+      },
+      "widgets_values": [],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 18,
+      "type": "SNNPrismRelay",
+      "title": "Resolution  /  native or 2×",
+      "pos": [
+        529,
+        235
+      ],
+      "size": [
+        438,
+        175
+      ],
+      "order": 3,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismRelay"
+      },
+      "widgets_values": [
+        "RelayVSR 2×",
+        0.85,
+        "31",
+        23,
+        "fixed"
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 19,
+      "type": "SNNPrismSave",
+      "title": "Deliver  /  H.264 • MP4",
+      "pos": [
+        529,
+        486
+      ],
+      "size": [
+        438,
+        490
+      ],
+      "order": 4,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSave"
+      },
+      "widgets_values": [
+        "60",
+        "Faded film",
+        1.0,
+        17,
+        17,
+        "Prism/Finish"
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 101,
+      "type": "Note",
+      "title": "SNN   /   Finish Video",
+      "pos": [
+        24,
+        80
+      ],
+      "size": [
+        418,
+        91
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Upload the original clip. Set the start time and duration below. Sound is kept when present. The output follows the source aspect ratio."
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 102,
+      "type": "Note",
+      "title": "SNN   /   Finish Video",
+      "pos": [
+        529,
+        80
+      ],
+      "size": [
+        438,
+        91
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Render an existing take without loading H3. Use Native for grade or fps only. RIFE interpolation keeps the clip duration unchanged."
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "VIDEO"
+    ],
+    [
+      2,
+      2,
+      0,
+      6,
+      0,
+      "SNN_CLIP"
+    ],
+    [
+      3,
+      6,
+      0,
+      18,
+      0,
+      "IMAGE"
+    ],
+    [
+      4,
+      18,
+      0,
+      19,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      6,
+      1,
+      19,
+      1,
+      "AUDIO"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "01   /   SOURCE",
+      "bounding": [
+        0,
+        0,
+        466,
+        1070
+      ],
+      "color": "#4caca6",
+      "font_size": 25,
+      "flags": {},
+      "id": 1
+    },
+    {
+      "title": "02   /   FINISH",
+      "bounding": [
+        505,
+        0,
+        486,
+        1030
+      ],
+      "color": "#9072bd",
+      "font_size": 25,
+      "flags": {},
+      "id": 2
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.84,
+      "offset": [
+        150,
+        140
+      ]
+    }
+  },
+  "version": 0.4
+}

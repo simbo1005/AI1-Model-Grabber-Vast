@@ -1,5 +1,5 @@
 {
-  "version": 41,
+  "version": 42,
   "workflows": [
     {
       "id": "krea-2-extended",
@@ -4046,6 +4046,317 @@
           ]
         }
       }
+    },
+    {
+      "id": "snn-prism-studio",
+      "title": "SNN Prism Studio",
+      "description": "Create video from photos or replace a subject in a clip. Includes mask review, face repair, RelayVSR, RIFE and Kandinsky 6 SR. Open Workflows → SNN Prism in ComfyUI. Check MiniMax H3 licence eligibility before installing.",
+      "badge": "VIDEO · 32 GB",
+      "accent": "#735bde",
+      "estimated_size": "Approx. 66.3 GB",
+      "runtime_profile": "minimax-h3-cu130",
+      "update_comfyui": false,
+      "system_packages": [
+        "ffmpeg",
+        "libimage-exiftool-perl"
+      ],
+      "required_core_node_types": [
+        "BasicGuider",
+        "BlockSparseAttention",
+        "CLIPLoader",
+        "CLIPTextEncode",
+        "CheckpointLoaderSimple",
+        "CreateVideo",
+        "FrameInterpolate",
+        "FrameInterpolationModelLoader",
+        "GetVideoComponents",
+        "KSamplerSelect",
+        "LoadImage",
+        "LoadVideo",
+        "MiniMaxH3ReferenceToVideo",
+        "MiniMaxH3SigmaShift",
+        "PreviewImage",
+        "RandomNoise",
+        "RelayVSRConditioning",
+        "SAM3_TrackToMask",
+        "SAM3_VideoTrack",
+        "SamplerCustomAdvanced",
+        "SaveVideo",
+        "UNETLoader",
+        "VAEDecode",
+        "VAEDecodeAudio",
+        "VAELoader",
+        "VSRDecode"
+      ],
+      "required_core_input_options": {
+        "CLIPLoader": {
+          "type": [
+            "minimax"
+          ]
+        }
+      },
+      "files": [
+        {
+          "name": "PRISM DMAD PDMD INT8",
+          "url": "https://huggingface.co/gizeh-app/h3-prism/resolve/4e95aee1938d19cb7c28af6ed7e0e59997047759/PRISM_DMAD_PDMD_int8.safetensors",
+          "destination": "models/diffusion_models/PRISM_DMAD_PDMD_int8.safetensors",
+          "size_bytes": 20284678584,
+          "sha256": "948e1d56621f5e76677d515939c716ebf85de8131e4e498013c87ec9e4edba46",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "Qwen3-VL 32B · H3 NVFP4 AWQ",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "destination": "models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "size_bytes": 15687142551,
+          "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "MiniMax H3 video VAE FP16",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_video_vae_fp16.safetensors",
+          "destination": "models/vae/minimax_h3_video_vae_fp16.safetensors",
+          "size_bytes": 5207808496,
+          "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "MiniMax H3 audio VAE FP32",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/7361244d1a5a44bb6d1b3e72b9b2fe3d7bba968e/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "destination": "models/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "size_bytes": 605254808,
+          "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "SAM 3.1 Multiplex FP16",
+          "url": "https://huggingface.co/Comfy-Org/sam3.1/resolve/7bb8374780a725b4353ed31f3a9395c9742b5621/checkpoints/sam3.1_multiplex_fp16.safetensors",
+          "destination": "models/checkpoints/sam3.1_multiplex_fp16.safetensors",
+          "size_bytes": 1745546848,
+          "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "RelayVSR 2× LightX2V INT8",
+          "url": "https://huggingface.co/Comfy-Org/RelayVSR/resolve/202c35eb0a5bb64b7017d5a09ea9acea87b7a081/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+          "destination": "models/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+          "size_bytes": 5163295248,
+          "sha256": "240e75e0c17cf2845d559b25254a230ff7458f81449d7a8c5e7e3fb8275c7b3c",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "RelayVSR Flash VAE 2× FP32",
+          "url": "https://huggingface.co/Comfy-Org/RelayVSR/resolve/202c35eb0a5bb64b7017d5a09ea9acea87b7a081/vae/relayvsr_flash_vae_x2_fp32.safetensors",
+          "destination": "models/vae/relayvsr_flash_vae_x2_fp32.safetensors",
+          "size_bytes": 127759464,
+          "sha256": "b5bb0339acb5b52545911ea29a51b4c5b805776a779222b5a14591571f42e21c",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "RIFE 4.26",
+          "url": "https://huggingface.co/Comfy-Org/Frame-Interpolation/resolve/aa7009be4d1471ea0bac91d6fe4d7e4b637cbbfc/frame_interpolation/rife_v4.26.safetensors",
+          "destination": "models/frame_interpolation/rife_v4.26.safetensors",
+          "size_bytes": 22674688,
+          "sha256": "151874592c877740e5db11522f4514df569eeafb0a0fcb2696f16e9e8d317c94",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "YuNet face detector",
+          "url": "https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx",
+          "destination": "models/snn_prism/face_detection_yunet_2023mar.onnx",
+          "size_bytes": 232589,
+          "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "SFace face recognizer",
+          "url": "https://huggingface.co/opencv/face_recognition_sface/resolve/3d7082438a6e4551e840c9b2bb60b71e8da4b524/face_recognition_sface_2021dec.onnx",
+          "destination": "models/snn_prism/face_recognition_sface_2021dec.onnx",
+          "size_bytes": 38696353,
+          "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+          "auth": "none",
+          "parallel": true,
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · latent upscaler · config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/latent_upscaler/config.json",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/latent_upscaler/config.json",
+          "size_bytes": 2258,
+          "sha256": "a459869598068c6f075c19b9fbb8ebaf62b24b8db848d49640949eaa3726f636",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · latent upscaler · weights",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/latent_upscaler/diffusion_pytorch_model.safetensors",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/latent_upscaler/diffusion_pytorch_model.safetensors",
+          "size_bytes": 7308101968,
+          "sha256": "ee43faf02cda418cf368a9c391e27f90045b440d16088ad0c3d1a04b763dcd91",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · transformer · config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/transformer/config.json",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/transformer/config.json",
+          "size_bytes": 1214,
+          "sha256": "9771f94254e0772531d2dec4ce7eb5781a883733d0be79dc1f6e18ff2f8e9509",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · transformer · weights",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/transformer/diffusion_pytorch_model.safetensors",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/transformer/diffusion_pytorch_model.safetensors",
+          "size_bytes": 3187645192,
+          "sha256": "e7213abb92ce6bfb9546dd6294465eece61eabaaa8df48883ceb3631662b739c",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · vae · config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/vae/config.json",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/vae/config.json",
+          "size_bytes": 569,
+          "sha256": "48e9f4a5f8e911d6abf37126d46de0527e9b32c97df150b0eed046bbeb5d6f9c",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · vae · weights",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/vae/diffusion_pytorch_model.safetensors",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/vae/diffusion_pytorch_model.safetensors",
+          "size_bytes": 6955556660,
+          "sha256": "079413ec24542e5c20bd98e6a49a82c0a1f3e64add1c2fc12eff3fdfe6498bf8",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · model index.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/model_index.json",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/model_index.json",
+          "size_bytes": 359,
+          "sha256": "74ab5c1f007a9cb73d11745d1b0562b71ba44d02cb3c5f6f6724fd7168248d74",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        },
+        {
+          "name": "Kandinsky 6 · scheduler · scheduler config.json",
+          "url": "https://huggingface.co/kandinskylab/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/resolve/8e0e442f31ddb946d5249da15f4d4ab1eff3bbb4/scheduler/scheduler_config.json",
+          "destination": "models/diffusion_models/Kandinsky-6.0-VSR-2.0-distilled2steps-Diffusers/scheduler/scheduler_config.json",
+          "size_bytes": 231,
+          "sha256": "87ee87edb6683c2044bca8776d40fd8d3ee55f03e4b5a347f01b0f79d05fb99f",
+          "auth": "none",
+          "parallel": true,
+          "option": "kandinsky6",
+          "default_selected": true
+        }
+      ],
+      "custom_nodes": [
+        {
+          "name": "SNN-Prism",
+          "source": "prism_bundle",
+          "ref": "a4e370edb8924774c74d0b8e5af1f8533be644ae",
+          "sha256": "a4e370edb8924774c74d0b8e5af1f8533be644ae68eb26402eb3a1cb4607bc8b",
+          "install_requirements": true,
+          "required_node_types": [
+            "SNNPrismBackground",
+            "SNNPrismCastPlan",
+            "SNNPrismCastRepair",
+            "SNNPrismDecode",
+            "SNNPrismEditEncode",
+            "SNNPrismEncode",
+            "SNNPrismRelay",
+            "SNNPrismReview",
+            "SNNPrismSample",
+            "SNNPrismSave",
+            "SNNPrismSource",
+            "SNNPrismTrack",
+            "SNNPrismUnpack"
+          ]
+        },
+        {
+          "name": "kandinsky6-sr",
+          "source": "prism_sr",
+          "repo": "https://github.com/kandinskylab/kandinsky-video-sr.git",
+          "ref": "7bbb6024f9a06b34d40103fc11df562a96e2c03f",
+          "sha256": "667528fb15d15a07d25132947435975b7959f78ed0949b6085e08a67d06f86ef",
+          "install_requirements": true,
+          "required_node_types": [
+            "Kandinsky6SRVAELoader",
+            "Kandinsky6LatentUpscalerLoader",
+            "Kandinsky6VSRUpscale",
+            "Kandinsky6SRGGUFLoader"
+          ]
+        },
+        {
+          "name": "Bond-Node-Suite",
+          "repo": "https://github.com/bondngn-studios/Bond-Node-Suite.git",
+          "ref": "8d2f6ce3abd471442bfd6785226154ec605aea0a",
+          "install_requirements": true,
+          "required_node_types": [
+            "PromptJSONSelector",
+            "BatchIntPick",
+            "BatchStringPick",
+            "BondPromptArrayIterator",
+            "CartesianIndexDriverImg",
+            "CartesianIndexDriverImgPrmpt",
+            "RangeStepper",
+            "BondSwitch2to1",
+            "BondSwitch1to2",
+            "BondLoadImage",
+            "BondLoadImageFromPath",
+            "BondLoadVideoFromPath",
+            "BondLoadVideo",
+            "BondBatchImageLoader",
+            "BondShowText",
+            "BondReadMetadata",
+            "BondStripMetadata",
+            "BondGlobalMetadataSettings",
+            "BondSaveWithCustomMetadata",
+            "BondSaveVideoWithMetadata",
+            "BondText",
+            "BondTextConcatenate",
+            "BondSaveTextFile",
+            "BondBatchAudioLoader",
+            "BondResolution",
+            "BondBigNumber"
+          ]
+        }
+      ]
     }
   ]
 }

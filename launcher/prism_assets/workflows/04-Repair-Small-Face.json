@@ -1,0 +1,1056 @@
+{
+  "id": "b14b2ad1-995c-5480-a02c-fd1c00b81fd7",
+  "revision": 1,
+  "last_node_id": 105,
+  "last_link_id": 19,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "title": "Original footage",
+      "pos": [
+        24,
+        237
+      ],
+      "size": [
+        416,
+        420
+      ],
+      "order": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "source.mp4"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 10,
+      "type": "LoadImage",
+      "title": "Character 01  /  reference",
+      "pos": [
+        1056,
+        235
+      ],
+      "size": [
+        440,
+        319
+      ],
+      "order": 1,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "reference.png"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 11,
+      "type": "CLIPLoader",
+      "title": "Qwen3-VL  /  H3 text encoder",
+      "pos": [
+        1056,
+        627
+      ],
+      "size": [
+        440,
+        114
+      ],
+      "order": 2,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "minimax",
+        "default"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 12,
+      "type": "VAELoader",
+      "title": "H3  /  video VAE",
+      "pos": [
+        1056,
+        810
+      ],
+      "size": [
+        440,
+        65
+      ],
+      "order": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            7,
+            15
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "minimax_h3_video_vae_fp16.safetensors"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 13,
+      "type": "VAELoader",
+      "title": "H3  /  audio VAE",
+      "pos": [
+        1056,
+        949
+      ],
+      "size": [
+        440,
+        65
+      ],
+      "order": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            8,
+            16
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "minimax_h3_audio_vae_fp32.safetensors"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 14,
+      "type": "UNETLoader",
+      "title": "PRISM  /  INT8",
+      "pos": [
+        1056,
+        1084
+      ],
+      "size": [
+        440,
+        96
+      ],
+      "order": 5,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            10
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "PRISM_DMAD_PDMD_int8.safetensors",
+        "default"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 2,
+      "type": "SNNPrismSource",
+      "title": "Cut  /  source timing",
+      "pos": [
+        24,
+        752
+      ],
+      "size": [
+        416,
+        166
+      ],
+      "order": 6,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "SNN_CLIP",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSource"
+      },
+      "widgets_values": [
+        0.0,
+        5.0,
+        "768"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 3,
+      "type": "SNNPrismTrack",
+      "title": "Track a small face",
+      "pos": [
+        530,
+        237
+      ],
+      "size": [
+        436,
+        300
+      ],
+      "order": 7,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "SNN_CLIP",
+          "link": 2
+        },
+        {
+          "name": "manual_mask",
+          "type": "MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "edit",
+          "type": "SNN_EDIT",
+          "links": [
+            3,
+            4
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "visible_mask",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismTrack"
+      },
+      "widgets_values": [
+        "Face • small faces only",
+        "face",
+        0,
+        0.35,
+        1,
+        2,
+        0.32
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 4,
+      "type": "SNNPrismReview",
+      "title": "Sample the mask",
+      "pos": [
+        530,
+        608
+      ],
+      "size": [
+        436,
+        90
+      ],
+      "order": 8,
+      "inputs": [
+        {
+          "name": "edit",
+          "type": "SNN_EDIT",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            9
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismReview"
+      },
+      "widgets_values": [
+        8
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 15,
+      "type": "SNNPrismEditEncode",
+      "title": "Direction  /  preserve performance",
+      "pos": [
+        1586,
+        235
+      ],
+      "size": [
+        486,
+        390
+      ],
+      "order": 9,
+      "inputs": [
+        {
+          "name": "edit",
+          "type": "SNN_EDIT",
+          "link": 4
+        },
+        {
+          "name": "reference",
+          "type": "IMAGE",
+          "link": 5
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 6
+        },
+        {
+          "name": "video_vae",
+          "type": "VAE",
+          "link": 7
+        },
+        {
+          "name": "audio_vae",
+          "type": "VAE",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            11
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "av_latent",
+          "type": "LATENT",
+          "links": [
+            12
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "timing",
+          "type": "SNN_TIMING",
+          "links": [
+            14
+          ],
+          "slot_index": 2
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismEditEncode"
+      },
+      "widgets_values": [
+        "Improve only the visible face. Preserve gaze, lip motion, expression, hands, shadows and occlusions.",
+        "Balanced",
+        "match"
+      ],
+      "color": "#594231",
+      "bgcolor": "#362e29"
+    },
+    {
+      "id": 5,
+      "type": "PreviewImage",
+      "title": "Mask review  /  teal = edit",
+      "pos": [
+        530,
+        770
+      ],
+      "size": [
+        436,
+        225
+      ],
+      "order": 10,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 16,
+      "type": "SNNPrismSample",
+      "title": "Render  /  PRISM • 8 steps",
+      "pos": [
+        1586,
+        783
+      ],
+      "size": [
+        486,
+        385
+      ],
+      "order": 11,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 10
+        },
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 11
+        },
+        {
+          "name": "av_latent",
+          "type": "LATENT",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            13
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSample"
+      },
+      "widgets_values": [
+        41,
+        "fixed",
+        8,
+        "Sol",
+        1.0,
+        25.0,
+        0.2,
+        12.0,
+        3.0,
+        "Beta 0.5 / 0.7"
+      ],
+      "color": "#594231",
+      "bgcolor": "#362e29"
+    },
+    {
+      "id": 17,
+      "type": "SNNPrismDecode",
+      "title": "Restore source & audio",
+      "pos": [
+        2162,
+        235
+      ],
+      "size": [
+        438,
+        155
+      ],
+      "order": 12,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 13
+        },
+        {
+          "name": "timing",
+          "type": "SNN_TIMING",
+          "link": 14
+        },
+        {
+          "name": "video_vae",
+          "type": "VAE",
+          "link": 15
+        },
+        {
+          "name": "audio_vae",
+          "type": "VAE",
+          "link": 16
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            17
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            19
+          ],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismDecode"
+      },
+      "widgets_values": [],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 18,
+      "type": "SNNPrismRelay",
+      "title": "Resolution  /  native or 2×",
+      "pos": [
+        2162,
+        475
+      ],
+      "size": [
+        438,
+        175
+      ],
+      "order": 13,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            18
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismRelay"
+      },
+      "widgets_values": [
+        "Native",
+        0.85,
+        "31",
+        23,
+        "fixed"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 19,
+      "type": "SNNPrismSave",
+      "title": "Deliver  /  H.264 • MP4",
+      "pos": [
+        2162,
+        726
+      ],
+      "size": [
+        438,
+        490
+      ],
+      "order": 14,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 18
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 19
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSave"
+      },
+      "widgets_values": [
+        "24",
+        "Clean",
+        1.0,
+        17,
+        17,
+        "Prism/Face"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 101,
+      "type": "Note",
+      "title": "SNN   /   Repair Small Face",
+      "pos": [
+        24,
+        80
+      ],
+      "size": [
+        418,
+        91
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Upload the original clip. Set the start time and duration below. Sound is kept when present. The output follows the source aspect ratio."
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 102,
+      "type": "Note",
+      "title": "SNN   /   Repair Small Face",
+      "pos": [
+        530,
+        80
+      ],
+      "size": [
+        438,
+        91
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Teal marks the face to repair. Near faces above the size limit stay untouched. Check the preview first."
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 103,
+      "type": "Note",
+      "title": "SNN   /   Repair Small Face",
+      "pos": [
+        1056,
+        80
+      ],
+      "size": [
+        440,
+        91
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Upload one clear portrait. Match the face angle and lighting if possible. Use the same model family for all four loaders."
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 104,
+      "type": "Note",
+      "title": "SNN   /   Repair Small Face",
+      "pos": [
+        1586,
+        80
+      ],
+      "size": [
+        486,
+        91
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "The mask limits regeneration. The reference supplies appearance. Full motion detail uses more VRAM."
+      ],
+      "color": "#594231",
+      "bgcolor": "#362e29"
+    },
+    {
+      "id": 105,
+      "type": "Note",
+      "title": "SNN   /   Repair Small Face",
+      "pos": [
+        2162,
+        80
+      ],
+      "size": [
+        438,
+        91
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Native + 24 fps runs without extra weights. Install the finish models for RelayVSR 2× and RIFE. Faded film is optional."
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "VIDEO"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "SNN_CLIP"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "SNN_EDIT"
+    ],
+    [
+      4,
+      3,
+      0,
+      15,
+      0,
+      "SNN_EDIT"
+    ],
+    [
+      5,
+      10,
+      0,
+      15,
+      1,
+      "IMAGE"
+    ],
+    [
+      6,
+      11,
+      0,
+      15,
+      2,
+      "CLIP"
+    ],
+    [
+      7,
+      12,
+      0,
+      15,
+      3,
+      "VAE"
+    ],
+    [
+      8,
+      13,
+      0,
+      15,
+      4,
+      "VAE"
+    ],
+    [
+      9,
+      4,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      10,
+      14,
+      0,
+      16,
+      0,
+      "MODEL"
+    ],
+    [
+      11,
+      15,
+      0,
+      16,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      15,
+      1,
+      16,
+      2,
+      "LATENT"
+    ],
+    [
+      13,
+      16,
+      0,
+      17,
+      0,
+      "LATENT"
+    ],
+    [
+      14,
+      15,
+      2,
+      17,
+      1,
+      "SNN_TIMING"
+    ],
+    [
+      15,
+      12,
+      0,
+      17,
+      2,
+      "VAE"
+    ],
+    [
+      16,
+      13,
+      0,
+      17,
+      3,
+      "VAE"
+    ],
+    [
+      17,
+      17,
+      0,
+      18,
+      0,
+      "IMAGE"
+    ],
+    [
+      18,
+      18,
+      0,
+      19,
+      0,
+      "IMAGE"
+    ],
+    [
+      19,
+      17,
+      1,
+      19,
+      1,
+      "AUDIO"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "01   /   SOURCE",
+      "bounding": [
+        0,
+        0,
+        466,
+        1070
+      ],
+      "color": "#4caca6",
+      "font_size": 25,
+      "flags": {},
+      "id": 1
+    },
+    {
+      "title": "02   /   FACE TRACK",
+      "bounding": [
+        506,
+        0,
+        486,
+        1030
+      ],
+      "color": "#9072bd",
+      "font_size": 25,
+      "flags": {},
+      "id": 2
+    },
+    {
+      "title": "03   /   IDENTITY & MODELS",
+      "bounding": [
+        1032,
+        0,
+        488,
+        1250
+      ],
+      "color": "#7295cb",
+      "font_size": 25,
+      "flags": {},
+      "id": 3
+    },
+    {
+      "title": "04   /   PERFORMANCE",
+      "bounding": [
+        1562,
+        0,
+        534,
+        1250
+      ],
+      "color": "#c29465",
+      "font_size": 25,
+      "flags": {},
+      "id": 4
+    },
+    {
+      "title": "05   /   FINISH",
+      "bounding": [
+        2138,
+        0,
+        486,
+        1250
+      ],
+      "color": "#4caca6",
+      "font_size": 25,
+      "flags": {},
+      "id": 5
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.64,
+      "offset": [
+        150,
+        140
+      ]
+    }
+  },
+  "version": 0.4
+}

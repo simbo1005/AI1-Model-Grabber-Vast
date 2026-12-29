@@ -1,0 +1,76 @@
+{
+  "1": {
+    "class_type": "LoadVideo",
+    "inputs": {
+      "file": "source.mp4"
+    },
+    "_meta": {
+      "title": "Original footage"
+    }
+  },
+  "2": {
+    "class_type": "SNNPrismSource",
+    "inputs": {
+      "video": [
+        "1",
+        0
+      ],
+      "start_seconds": 0.0,
+      "duration_seconds": 5.0,
+      "short_edge": "768"
+    },
+    "_meta": {
+      "title": "Cut  /  source timing"
+    }
+  },
+  "6": {
+    "class_type": "SNNPrismUnpack",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Frames and soundtrack"
+    }
+  },
+  "18": {
+    "class_type": "SNNPrismRelay",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "upscale": "RelayVSR 2×",
+      "detail": 0.85,
+      "window": "31",
+      "seed": 23
+    },
+    "_meta": {
+      "title": "Resolution  /  native or 2×"
+    }
+  },
+  "19": {
+    "class_type": "SNNPrismSave",
+    "inputs": {
+      "images": [
+        "18",
+        0
+      ],
+      "audio": [
+        "6",
+        1
+      ],
+      "filename_prefix": "Prism/Finish",
+      "look": "Faded film",
+      "fps": "60",
+      "amount": 1.0,
+      "grain_seed": 17,
+      "crf": 17
+    },
+    "_meta": {
+      "title": "Deliver  /  H.264 • MP4"
+    }
+  }
+}

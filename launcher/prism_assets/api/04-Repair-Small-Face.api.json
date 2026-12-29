@@ -1,0 +1,240 @@
+{
+  "1": {
+    "class_type": "LoadVideo",
+    "inputs": {
+      "file": "source.mp4"
+    },
+    "_meta": {
+      "title": "Original footage"
+    }
+  },
+  "2": {
+    "class_type": "SNNPrismSource",
+    "inputs": {
+      "video": [
+        "1",
+        0
+      ],
+      "start_seconds": 0.0,
+      "duration_seconds": 5.0,
+      "short_edge": "768"
+    },
+    "_meta": {
+      "title": "Cut  /  source timing"
+    }
+  },
+  "3": {
+    "class_type": "SNNPrismTrack",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "region": "Face • small faces only",
+      "description": "face",
+      "grow_px": 1,
+      "feather_px": 2,
+      "track_id": 0,
+      "confidence": 0.35,
+      "face_size_limit": 0.32
+    },
+    "_meta": {
+      "title": "Track a small face"
+    }
+  },
+  "4": {
+    "class_type": "SNNPrismReview",
+    "inputs": {
+      "edit": [
+        "3",
+        0
+      ],
+      "samples": 8
+    },
+    "_meta": {
+      "title": "Sample the mask"
+    }
+  },
+  "5": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Mask review  /  teal = edit"
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "reference.png"
+    },
+    "_meta": {
+      "title": "Character 01  /  reference"
+    }
+  },
+  "11": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Qwen3-VL  /  H3 text encoder"
+    }
+  },
+  "12": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "H3  /  video VAE"
+    }
+  },
+  "13": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "_meta": {
+      "title": "H3  /  audio VAE"
+    }
+  },
+  "14": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "PRISM_DMAD_PDMD_int8.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "PRISM  /  INT8"
+    }
+  },
+  "15": {
+    "class_type": "SNNPrismEditEncode",
+    "inputs": {
+      "edit": [
+        "3",
+        0
+      ],
+      "reference": [
+        "10",
+        0
+      ],
+      "clip": [
+        "11",
+        0
+      ],
+      "video_vae": [
+        "12",
+        0
+      ],
+      "audio_vae": [
+        "13",
+        0
+      ],
+      "direction": "Improve only the visible face. Preserve gaze, lip motion, expression, hands, shadows and occlusions.",
+      "motion_detail": "Balanced",
+      "reference_detail": "match"
+    },
+    "_meta": {
+      "title": "Direction  /  preserve performance"
+    }
+  },
+  "16": {
+    "class_type": "SNNPrismSample",
+    "inputs": {
+      "model": [
+        "14",
+        0
+      ],
+      "conditioning": [
+        "15",
+        0
+      ],
+      "av_latent": [
+        "15",
+        1
+      ],
+      "seed": 41,
+      "steps": 8,
+      "attention": "Sol",
+      "sol_tau": 1.0,
+      "spark_keep_percent": 25.0,
+      "dense_start": 0.2,
+      "shift_video": 12.0,
+      "shift_audio": 3.0,
+      "scheduler": "Beta 0.5 / 0.7"
+    },
+    "_meta": {
+      "title": "Render  /  PRISM • 8 steps"
+    }
+  },
+  "17": {
+    "class_type": "SNNPrismDecode",
+    "inputs": {
+      "samples": [
+        "16",
+        0
+      ],
+      "timing": [
+        "15",
+        2
+      ],
+      "video_vae": [
+        "12",
+        0
+      ],
+      "audio_vae": [
+        "13",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Restore source & audio"
+    }
+  },
+  "18": {
+    "class_type": "SNNPrismRelay",
+    "inputs": {
+      "images": [
+        "17",
+        0
+      ],
+      "upscale": "Native",
+      "detail": 0.85,
+      "window": "31",
+      "seed": 23
+    },
+    "_meta": {
+      "title": "Resolution  /  native or 2×"
+    }
+  },
+  "19": {
+    "class_type": "SNNPrismSave",
+    "inputs": {
+      "images": [
+        "18",
+        0
+      ],
+      "audio": [
+        "17",
+        1
+      ],
+      "filename_prefix": "Prism/Face",
+      "look": "Clean",
+      "fps": "24",
+      "amount": 1.0,
+      "grain_seed": 17,
+      "crf": 17
+    },
+    "_meta": {
+      "title": "Deliver  /  H.264 • MP4"
+    }
+  }
+}

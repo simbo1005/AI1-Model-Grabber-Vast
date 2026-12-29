@@ -96,7 +96,12 @@ print('DSNN_VFX_LIBS='+json.dumps(errors))
                         await asyncio.sleep(1)
                     else:raise RuntimeError('CPU ComfyUI readiness timed out:\n'+log.read_text()[-20000:])
                     await verify_manager(client, runtime.url)
-                checks=node_registration_checks(workflow['custom_nodes'],response.json())
+                specs = list(workflow['custom_nodes'])
+                if workflow['id'] == app.prism.ID:
+                    specs.append({'name': 'ComfyUI core', 'required_node_types': workflow['required_core_node_types'],
+                                  'required_input_options': workflow['required_core_input_options']})
+                    app.prism.publish_graphs(runtime.folder / 'user', runtime.nodes)
+                checks=node_registration_checks(specs,response.json())
                 # These packages require a real NVIDIA device even at import.
                 gpu_only={'ComfyUI_Nvidia_VFX_Nodes'}
                 failed=[check for check in checks if check['status']!='verified' and check['name'] not in gpu_only]

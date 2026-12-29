@@ -1,0 +1,740 @@
+{
+  "id": "41f5ecb0-5b5e-51a7-baf4-ff9a5284cd43",
+  "revision": 1,
+  "last_node_id": 103,
+  "last_link_id": 14,
+  "nodes": [
+    {
+      "id": 10,
+      "type": "LoadImage",
+      "title": "Character 01  /  reference",
+      "pos": [
+        24,
+        235
+      ],
+      "size": [
+        440,
+        319
+      ],
+      "order": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "reference.png"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 11,
+      "type": "CLIPLoader",
+      "title": "Qwen3-VL  /  H3 text encoder",
+      "pos": [
+        24,
+        627
+      ],
+      "size": [
+        440,
+        114
+      ],
+      "order": 1,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "minimax",
+        "default"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 12,
+      "type": "VAELoader",
+      "title": "H3  /  video VAE",
+      "pos": [
+        24,
+        810
+      ],
+      "size": [
+        440,
+        65
+      ],
+      "order": 2,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            3,
+            10
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "minimax_h3_video_vae_fp16.safetensors"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 13,
+      "type": "VAELoader",
+      "title": "H3  /  audio VAE",
+      "pos": [
+        24,
+        949
+      ],
+      "size": [
+        440,
+        65
+      ],
+      "order": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            4,
+            11
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "minimax_h3_audio_vae_fp32.safetensors"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 14,
+      "type": "UNETLoader",
+      "title": "PRISM  /  INT8",
+      "pos": [
+        24,
+        1084
+      ],
+      "size": [
+        440,
+        96
+      ],
+      "order": 4,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "PRISM_DMAD_PDMD_int8.safetensors",
+        "default"
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 15,
+      "type": "SNNPrismEncode",
+      "title": "Scene  /  action, camera & sound",
+      "pos": [
+        554,
+        235
+      ],
+      "size": [
+        486,
+        450
+      ],
+      "order": 5,
+      "inputs": [
+        {
+          "name": "reference",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 2
+        },
+        {
+          "name": "video_vae",
+          "type": "VAE",
+          "link": 3
+        },
+        {
+          "name": "audio_vae",
+          "type": "VAE",
+          "link": 4
+        },
+        {
+          "name": "reference_2",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "reference_3",
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "name": "voice",
+          "type": "AUDIO",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "av_latent",
+          "type": "LATENT",
+          "links": [
+            7
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "timing",
+          "type": "SNN_TIMING",
+          "links": [
+            9
+          ],
+          "slot_index": 2
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismEncode"
+      },
+      "widgets_values": [
+        "The subject turns toward the camera, smiles and takes a slow step forward.",
+        "A natural handheld medium shot in soft daylight.",
+        "Natural ambient sound.",
+        "Portrait  ·  768 × 1040",
+        5.0,
+        "match"
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 16,
+      "type": "SNNPrismSample",
+      "title": "Render  /  PRISM • 8 steps",
+      "pos": [
+        554,
+        783
+      ],
+      "size": [
+        486,
+        385
+      ],
+      "order": 6,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 5
+        },
+        {
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 6
+        },
+        {
+          "name": "av_latent",
+          "type": "LATENT",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            8
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSample"
+      },
+      "widgets_values": [
+        41,
+        "fixed",
+        8,
+        "Sol",
+        1.0,
+        25.0,
+        0.2,
+        12.0,
+        3.0,
+        "Beta 0.5 / 0.7"
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 17,
+      "type": "SNNPrismDecode",
+      "title": "Decode audio & video",
+      "pos": [
+        1130,
+        235
+      ],
+      "size": [
+        438,
+        155
+      ],
+      "order": 7,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 8
+        },
+        {
+          "name": "timing",
+          "type": "SNN_TIMING",
+          "link": 9
+        },
+        {
+          "name": "video_vae",
+          "type": "VAE",
+          "link": 10
+        },
+        {
+          "name": "audio_vae",
+          "type": "VAE",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            12
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            14
+          ],
+          "slot_index": 1
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismDecode"
+      },
+      "widgets_values": [],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 18,
+      "type": "SNNPrismRelay",
+      "title": "Resolution  /  native or 2×",
+      "pos": [
+        1130,
+        475
+      ],
+      "size": [
+        438,
+        175
+      ],
+      "order": 8,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            13
+          ],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismRelay"
+      },
+      "widgets_values": [
+        "Native",
+        0.85,
+        "31",
+        23,
+        "fixed"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 19,
+      "type": "SNNPrismSave",
+      "title": "Deliver  /  H.264 • MP4",
+      "pos": [
+        1130,
+        726
+      ],
+      "size": [
+        438,
+        490
+      ],
+      "order": 9,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 13
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 14
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [],
+          "slot_index": 0
+        }
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "SNNPrismSave"
+      },
+      "widgets_values": [
+        "24",
+        "Clean",
+        1.0,
+        17,
+        17,
+        "Prism/Create"
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    },
+    {
+      "id": 101,
+      "type": "Note",
+      "title": "SNN   /   Reference to Video",
+      "pos": [
+        24,
+        80
+      ],
+      "size": [
+        440,
+        91
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Upload a clear photo. For more characters, connect other Load Image nodes to reference_2 and reference_3. Optional voice accepts Load Audio."
+      ],
+      "color": "#154846",
+      "bgcolor": "#193331"
+    },
+    {
+      "id": 102,
+      "type": "Note",
+      "title": "SNN   /   Reference to Video",
+      "pos": [
+        554,
+        80
+      ],
+      "size": [
+        486,
+        91
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Describe action and dialogue. Use <Picture 1> to refer to the first image. Set seconds to 10 for a full take. Try five seconds first."
+      ],
+      "color": "#44375d",
+      "bgcolor": "#29273c"
+    },
+    {
+      "id": 103,
+      "type": "Note",
+      "title": "SNN   /   Reference to Video",
+      "pos": [
+        1130,
+        80
+      ],
+      "size": [
+        438,
+        91
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Native + 24 fps runs without extra weights. Install the finish models for RelayVSR 2× and RIFE. Faded film is optional."
+      ],
+      "color": "#344866",
+      "bgcolor": "#232f44"
+    }
+  ],
+  "links": [
+    [
+      1,
+      10,
+      0,
+      15,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      11,
+      0,
+      15,
+      1,
+      "CLIP"
+    ],
+    [
+      3,
+      12,
+      0,
+      15,
+      2,
+      "VAE"
+    ],
+    [
+      4,
+      13,
+      0,
+      15,
+      3,
+      "VAE"
+    ],
+    [
+      5,
+      14,
+      0,
+      16,
+      0,
+      "MODEL"
+    ],
+    [
+      6,
+      15,
+      0,
+      16,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      7,
+      15,
+      1,
+      16,
+      2,
+      "LATENT"
+    ],
+    [
+      8,
+      16,
+      0,
+      17,
+      0,
+      "LATENT"
+    ],
+    [
+      9,
+      15,
+      2,
+      17,
+      1,
+      "SNN_TIMING"
+    ],
+    [
+      10,
+      12,
+      0,
+      17,
+      2,
+      "VAE"
+    ],
+    [
+      11,
+      13,
+      0,
+      17,
+      3,
+      "VAE"
+    ],
+    [
+      12,
+      17,
+      0,
+      18,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      18,
+      0,
+      19,
+      0,
+      "IMAGE"
+    ],
+    [
+      14,
+      17,
+      1,
+      19,
+      1,
+      "AUDIO"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "01   /   REFERENCES",
+      "bounding": [
+        0,
+        0,
+        488,
+        1250
+      ],
+      "color": "#4caca6",
+      "font_size": 25,
+      "flags": {},
+      "id": 1
+    },
+    {
+      "title": "02   /   DIRECT",
+      "bounding": [
+        530,
+        0,
+        534,
+        1250
+      ],
+      "color": "#9072bd",
+      "font_size": 25,
+      "flags": {},
+      "id": 2
+    },
+    {
+      "title": "03   /   FINISH",
+      "bounding": [
+        1106,
+        0,
+        486,
+        1250
+      ],
+      "color": "#7295cb",
+      "font_size": 25,
+      "flags": {},
+      "id": 3
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.73,
+      "offset": [
+        150,
+        140
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -27,12 +27,13 @@ def raw_requirements(repo: str, ref: str) -> str:
     if not match:
         raise RuntimeError(f"Unsupported custom-node repository: {repo}")
     owner, name = match.groups()
-    url = f"https://raw.githubusercontent.com/{owner}/{name}/{ref}/requirements.txt"
+    prefix = "comfyui/" if (owner, name) == ("kandinskylab", "kandinsky-video-sr") else ""
+    url = f"https://raw.githubusercontent.com/{owner}/{name}/{ref}/{prefix}requirements.txt"
     try:
         with urlopen(url, timeout=20) as response:  # nosec B310: validated GitHub URL
             return response.read().decode("utf-8", errors="replace")
     except HTTPError as exc:
-        if exc.code == 404:
+        if exc.code == 404 and not prefix:
             return ""
         raise RuntimeError(f"Could not read {name} requirements (HTTP {exc.code})") from exc
 
@@ -42,20 +43,24 @@ def main() -> int:
     # and per-file hashes instead of a Git checkout.
     sys.path.insert(0, str(ROOT))
     from launcher.bundled_nodes import validate_bundle_spec
-    from launcher import viggle
+    from launcher import prism, viggle
     for workflow in CATALOG["workflows"]:
         for node in workflow.get("custom_nodes", []):
             if node.get("source") == "image_bundle":
                 validate_bundle_spec(node)
             elif node.get("source") == "viggle_hf":
                 viggle.validate_spec(node)
+            elif node.get("source") in {"prism_bundle", "prism_sr"}:
+                prism.validate_spec(node)
     nodes = {
         (node["name"], node["repo"], node["ref"])
         for workflow in CATALOG["workflows"]
         for node in workflow.get("custom_nodes", [])
-        if node.get("source") not in {"image_bundle", "viggle_hf"}
+        if node.get("source") not in {"image_bundle", "viggle_hf", "prism_bundle"}
     }
     failures: list[str] = []
+    if (prism.ASSETS / "nodes/requirements.txt").read_text().splitlines() != ["opencv-python-headless==4.12.0.88"]:
+        failures.append("Unreviewed bundled Prism dependencies.")
     for name, repo, ref in sorted(nodes):
         if not re.fullmatch(r"[0-9a-f]{40}", ref):
             failures.append(f"{name}: ref must be a pinned commit SHA")

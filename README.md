@@ -1,5 +1,15 @@
 # dsnn AI1 Model Grabber for Vast.ai
 
+## SNN Prism Studio
+
+Select **SNN Prism Studio → Install selected**. The default 18 files total about 66.3 GB of models and configuration. Allow additional disk space for the isolated CUDA 13 environment, input clips and outputs. A 32 GB RTX 5090 with driver 580 or newer and at least 64 GB system RAM is the target. Leave model offloading enabled. The installer uses the existing Hugging Face CLI path with pinned revisions and SHA-256 checks. No weights or tokens are embedded in the image.
+
+Review the [MiniMax H3 licence](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) and the terms for each model before installation. Only process footage, voices and photographs you have permission to use.
+
+After verification, open **ComfyUI → Workflows → SNN Prism**. Start with **01 Reference to Video** for photographs or **02 Replace Person** for source footage. Select your own inputs before queuing. Workflows 03–06 handle mask review, small face repair, finishing with RelayVSR and RIFE, and cast repair. Workflow 07 is the [Kandinsky 6 SR](https://github.com/kandinskylab/kandinsky-video-sr/tree/7bbb6024f9a06b34d40103fc11df562a96e2c03f/comfyui) example. The eight Kandinsky files toggle together. Leave them selected for workflow 07 or the Kandinsky background option in 06.
+
+The six Prism API exports live under `user/default/snn-prism-api` in the isolated runtime, next to the editable workflows folder. A rerun preserves edited workflows. If a custom node folder has local changes, move it aside before reinstalling. The installer also checks the 13 Prism node types, Kandinsky SR, Bond, native video nodes and OpenCV face support.
+
 ## SNN KRAST pipeline
 
 The **SNN KRAST** tile installs the original image-generation stack plus the

@@ -59,7 +59,7 @@ def test_new_resources_are_default_selected_sanitized_and_isolated():
             if url.hostname=='huggingface.co':assert len(url.path.split('/resolve/')[1].split('/')[0])==40
             if Path(file['destination']).name in {'MysticXXX_MMH3-V5.safetensors','Kurvy_Krea_2_V1.safetensors'}:
                 assert file['destination'].startswith('models/loras/')
-    assert count == 37 + 2 + 9 + 10 + 6 + 4
+    assert count == 37 + 2 + 9 + 10 + 6 + 4 + 18
 
 
 def test_estimates_follow_default_selection_and_exclude_unchecked_krea_raw():

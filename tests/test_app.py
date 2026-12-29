@@ -72,8 +72,8 @@ def test_health_and_public_catalog() -> None:
         response = client.get("/api/catalog")
         assert response.status_code == 200
         workflows = response.json()["workflows"]
-        assert len(workflows) == 14
-        assert sum(not item.get("disabled", False) for item in workflows) == 14
+        assert len(workflows) == 15
+        assert sum(not item.get("disabled", False) for item in workflows) == 15
         assert "files" not in workflows[0]
         assert "custom_nodes" not in workflows[0]
         assert "url" not in workflows[0]
@@ -153,6 +153,7 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
         "openjutsu-genjutsu",
         "krast",
         "krea-2-community",
+        "snn-prism-studio",
     ]
     assert {
         "image-generation",
@@ -165,7 +166,10 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
     for installer in enabled:
         for file_spec in installer["files"]:
             destination = file_spec["destination"].lower()
-            if destination.endswith(".json"):
+            if destination.endswith(".json") and installer["id"] == "snn-prism-studio":
+                assert file_spec["option"] == "kandinsky6"
+                assert destination.startswith("models/diffusion_models/kandinsky-6.0-vsr-2.0-distilled2steps-diffusers/")
+            elif destination.endswith(".json"):
                 assert installer["id"] == "snn-krast"
                 assert destination in {
                     "models/segformer_b2_clothes/config.json",
