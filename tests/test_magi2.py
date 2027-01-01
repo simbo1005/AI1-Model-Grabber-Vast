@@ -1,5 +1,6 @@
 """Exercise the MAGI-2 tile without pulling weights or allocating a GPU."""
 import asyncio
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -10,7 +11,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 
-from launcher import app, magi2, magi2_graphs as graphs, runtime_profiles as rt
+from launcher import app, magi2, magi2_graphs as graphs, magi2_refmods as refs, runtime_profiles as rt
 
 
 def tile(catalog=None):
@@ -28,12 +29,19 @@ def test_separate_tile_and_atomic_downloads():
     workflow = tile(catalog)
     resources = tile(app.public_catalog())["resources"]
     assert workflow["runtime_profile"] == rt.MAGI_PROFILE
-    assert {node["name"] for node in workflow["custom_nodes"]} == {magi2.NODE, "Bond-Node-Suite"}
+    assert {node["name"] for node in workflow["custom_nodes"]} == {magi2.NODE, refs.NODE, "Bond-Node-Suite"}
+    refmods = next(n for n in workflow["custom_nodes"] if n["name"] == refs.NODE)
+    assert refmods["repo"] == "https://github.com/Hearmeman24/MAGI-2-RefMods.git"
+    assert re.fullmatch(r"[a-f0-9]{40}", refmods["ref"])
+    assert set(refmods["required_node_types"]) == {
+        "HmAIMagi2RefMod" + suffix for suffix in ("Folder", "Create", "Load", "Apply", "Inspect")
+    }
     for other in catalog["workflows"]:
         if other["id"] != magi2.ID:
             assert other.get("runtime_profile") != rt.MAGI_PROFILE
             assert magi2.PREFIX not in json.dumps(other)
             assert magi2.NODE not in json.dumps(other)
+            assert refs.NODE not in json.dumps(other)
     assert len(resources) == 5 and all(r["selected_by_default"] for r in resources)
     assert sum(r["size_bytes"] for r in resources) == 304_278_440_767
     files = app.workflow_with_selected_resources(workflow, None)["files"]
@@ -46,6 +54,7 @@ def test_separate_tile_and_atomic_downloads():
     selected = [r["id"] for r in resources if r["id"] != magi2.WAN]
     text = app.workflow_with_selected_resources(workflow, selected)
     assert len(text["files"]) == 67 and not text["references"] and not text["reuse"]
+    assert refs.NODE not in {n["name"] for n in text["custom_nodes"]}
     model = magi2.plan(workflow, [magi2.PREFIX + "MAGI-2-INT4-ConvRot"])
     assert len([f for f in model["files"] if "-of-00041." in f["destination"]]) == 41
     with pytest.raises(HTTPException):
@@ -156,7 +165,66 @@ def test_graphs_and_preservation(tmp_path):
     assert text.read_text() == "my edits" and len(list(folder.glob("05*.json"))) == 2
 
 
-@pytest.mark.parametrize("failure", ["node", "model", None])
+def refmod_examples(runtime, monkeypatch):
+    """Minimal copies of the pinned graph slots used by the installer."""
+    folder = runtime.nodes / refs.NODE / "example_workflows"
+    folder.mkdir(parents=True, exist_ok=True)
+    create = {
+        "nodes": [
+            {"id": 1, "type": "HmAIMagi2RefModFolder"},
+            {"id": 2, "type": "HmAIMagi2RefModCreate",
+             "inputs": [{"link": None} for _ in range(4)] + [{"link": 1}]},
+            {"id": 6, "type": "Note"},
+        ],
+        "links": [[1, 1, 0, 2, 4, "HMAI_MAGI2_PICTURES"]],
+    }
+    prompt = {"nodes": [{"type": "HmAIMagi2Loader", "widgets_values": ["model", True, -1, -1, "auto"]}]}
+    for name, doc in ((refs.CREATE, create), (refs.PROMPT, prompt)):
+        raw = json.dumps(doc).encode()
+        (folder / name).write_bytes(raw)
+        monkeypatch.setitem(refs.CHECKSUMS, name, sha256(raw).hexdigest())
+    return folder
+
+
+def test_refmods_publish_and_preserve(tmp_path, monkeypatch):
+    runtime = controller(tmp_path)
+    asyncio.run(runtime.select_profile(rt.MAGI_PROFILE))
+    source = refmod_examples(runtime, monkeypatch)
+    refs.install(runtime, "auto")
+    target = runtime.folder / "user/default/workflows/MAGI-2 Studio/RefMods"
+    assert (runtime.root / "input/refmod_images").is_dir()
+    character = runtime.root / "models/magi2_refmods/people/test.safetensors"
+    character.write_bytes(b"saved character")
+    for name in (refs.CREATE, refs.PROMPT):
+        assert (target / name).read_bytes() == (source / name).read_bytes()
+    upload = json.loads((target / refs.UPLOAD).read_bytes())
+    photo, create, note = upload["nodes"]
+    assert photo["type"] == "LoadImage"
+    assert photo["outputs"][0]["links"] == [1]
+    assert upload["links"][0] == [1, 1, 0, 2, 0, "IMAGE"]
+    assert [i["link"] for i in create["inputs"]] == [1, None, None, None, None]
+    (target / refs.CREATE).write_text("my edits")
+    refs.install(runtime, "auto")
+    refs.install(runtime, "auto")
+    assert (target / refs.CREATE).read_text() == "my edits"
+    assert len(list(target.glob("*.json"))) == 4
+    assert character.read_bytes() == b"saved character"
+
+
+def test_refmods_attention_fallback_and_integrity(tmp_path, monkeypatch):
+    runtime = controller(tmp_path)
+    asyncio.run(runtime.select_profile(rt.MAGI_PROFILE))
+    source = refmod_examples(runtime, monkeypatch)
+    refs.install(runtime, "pytorch")
+    target = runtime.folder / "user/default/workflows/MAGI-2 Studio/RefMods"
+    assert json.loads((target / refs.PROMPT).read_bytes())["nodes"][0]["widgets_values"][4] == "pytorch"
+    assert json.loads((source / refs.PROMPT).read_bytes())["nodes"][0]["widgets_values"][4] == "auto"
+    (source / refs.CREATE).write_text("unexpected source revision")
+    with pytest.raises(RuntimeError, match="modified RefMods"):
+        refs.install(runtime, "auto")
+
+
+@pytest.mark.parametrize("failure", ["node", "example", "model", None])
 def test_install_sequence(monkeypatch, tmp_path, failure):
     runtime = controller(tmp_path)
     monkeypatch.setattr(app, "runtime_controller", runtime)
@@ -167,6 +235,8 @@ def test_install_sequence(monkeypatch, tmp_path, failure):
     async def install_node(spec):
         assert job.node_directory == runtime.nodes and job.node_python == runtime.python
         steps.append(spec["name"])
+        if spec["name"] == refs.NODE and failure != "example":
+            refmod_examples(runtime, monkeypatch)
         if failure == "node" and spec["name"] == magi2.NODE:
             raise RuntimeError("no requirements")
 
@@ -177,7 +247,7 @@ def test_install_sequence(monkeypatch, tmp_path, failure):
         return spec["size_bytes"]
 
     async def verify(checks):
-        assert {n["name"] for n in checks} == {magi2.NODE, "Bond-Node-Suite", "ComfyUI core"}
+        assert {n["name"] for n in checks} == {magi2.NODE, refs.NODE, "Bond-Node-Suite", "ComfyUI core"}
         steps.append("verify")
         return {}
 
@@ -191,13 +261,13 @@ def test_install_sequence(monkeypatch, tmp_path, failure):
     monkeypatch.setattr(job, "_download_file", download)
     monkeypatch.setattr(job, "_verify_custom_nodes", verify)
     asyncio.run(job._run(magi2.plan(tile(), None)))
-    assert steps[:2] == [magi2.NODE, "Bond-Node-Suite"]
+    assert steps[:3] == [magi2.NODE, refs.NODE, "Bond-Node-Suite"]
     docs = list((runtime.folder / "user").rglob("*.json"))
     if failure:
         assert job.state.status == "error" and not docs
         assert "activate" not in steps
-        if failure == "node":
+        if failure in {"node", "example"}:
             assert "download" not in steps
     else:
         assert job.state.status == "complete", job.state.error
-        assert len(docs) == 9 and steps[2:] == ["probe"] + ["download"] * 68 + ["activate", "verify"]
+        assert len(docs) == 12 and steps[3:] == ["probe"] + ["download"] * 68 + ["activate", "verify"]

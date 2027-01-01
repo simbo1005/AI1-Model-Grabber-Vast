@@ -10,6 +10,8 @@ import time
 
 from fastapi import HTTPException
 
+from launcher import magi2_refmods
+
 ID = "magi-2-studio"
 NODE = "Magi2-ComfyUI-HmAI"
 PREFIX = "models/magi2/"
@@ -18,7 +20,7 @@ BUNDLES = {
     "text_encoder": "Qwen 3.5 27B · BF16",
     "turbo_vae": "MAGI-2 TurboVAED · video",
     "ear_vae.pyt": "EAR VAE · stereo audio",
-    "Wan2.2_VAE.pth": "Wan 2.2 VAE · first frame and references",
+    "Wan2.2_VAE.pth": "Wan 2.2 VAE · first frame, references and RefMods",
 }
 WAN = PREFIX + "Wan2.2_VAE.pth"
 SAGE = (
@@ -56,7 +58,9 @@ def plan(workflow, selected):
     # Never present 41 partially selectable shards as independent models.
     files = [f for f in workflow["files"] if bundle(f) in chosen]
     reused = [f for f in workflow["files"] if bundle(f) not in chosen and bundle(f) != WAN]
-    return {**workflow, "files": files, "reuse": reused, "references": WAN in chosen}
+    # Preserve the text-only install when the user explicitly skips the reference VAE.
+    nodes = [n for n in workflow["custom_nodes"] if WAN in chosen or n["name"] != magi2_refmods.NODE]
+    return {**workflow, "files": files, "reuse": reused, "references": WAN in chosen, "custom_nodes": nodes}
 
 
 def disk_rate(folder):

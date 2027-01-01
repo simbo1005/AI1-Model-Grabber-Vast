@@ -5,11 +5,22 @@
 Use **MAGI-2 Studio → Install selected** on a grabber image with the isolated runtime bridge. The launcher can fetch this tile from `main` when `LAUNCHER_AUTO_UPDATE=1`. Finish any queued jobs first. MAGI-2 runs its own ComfyUI, Python 3.12 and PyTorch 2.11 CUDA 13 environment. It shares the model, input and output folders with the native installation. MiniMax keeps its own environment. Only one isolated worker can be active at a time.
 
 - Target an RTX 5090 with driver 580 or newer, at least 64 GB system RAM and 380 GB of fast local NVMe space. The models total 304.3 GB (283.4 GiB). The launcher checks free space, dependencies and GPU support before the large downloads. A slow disk can make each sampling step take longer.
-- Keep all five bundles selected for the nine editable workflows. The launcher uses the Hugging Face CLI and checks all 68 files against their SHA-256 values. Leaving out the Wan VAE installs only the text workflow. Uncheck other bundles only if their files are already installed. An install preserves edited workflows.
+- Keep all five bundles selected for the nine original workflows and three RefMods workflows. The launcher uses the Hugging Face CLI and checks all 68 files against their SHA-256 values. Leaving out the Wan VAE installs only the text workflow. Uncheck other bundles only if their files are already installed. An install preserves edited workflows.
 - Open **ComfyUI → Workflows → MAGI-2 Studio**. Start with **02 Draft · 480p** to check your photo and prompt. Use **01 Reference photo · 5090 720p** for a five-second 1280 × 720 clip at 25 fps. Select your photo in the upload node before queuing. Use **06 First frame to video** when the photo must be the opening frame. Other presets cover 512p, portrait, text, multiple photos, video and audio references.
 - The installer tests SageAttention on the GPU. If that check fails it sets the generated workflows to PyTorch attention. The [node author](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI/tree/09e91e2ac0f0a3610e6f09506319aebef03f9363) reports that the 720p preset needs about 28 GB of free VRAM. Release other models before queuing.
 
 MAGI-2 is for **non-commercial use only** under the [MAGI Model Community License](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI/blob/09e91e2ac0f0a3610e6f09506319aebef03f9363/LICENSE).
+
+### Using RefMods
+
+Keep the **Wan 2.2 VAE** bundle checked. Running **Install selected** again verifies existing models and adds [Hearmeman’s RefMods](https://github.com/Hearmeman24/MAGI-2-RefMods/tree/fbebb5ff53c5da42aa6c9e6f0564be870ae42b86) to MAGI-2 Studio. No extra model weights or LoRA training are needed.
+
+1. Open **ComfyUI → Workflows → MAGI-2 Studio → RefMods**. Choose **Create from photo upload** for one image. For several photos of the same person, put them in `ComfyUI/input/refmod_images/` and open **MAGI-2 RefMod - Create**. Use a separate input folder for each person.
+2. Enter a unique name such as `alex`, leave **Save** enabled and run once. Reusing the same name and subfolder replaces the previous file. Full Reference keeps more detail. Compressed Reference uses fewer tokens.
+3. Open **MAGI-2 - RefMods - Custom Prompt**, press **R** to refresh and select `people/alex`. Replace `<zara>` in the example prompt with `<alex>`. The loader accepts up to eight characters with separate strengths. Begin with one at 1.0.
+4. Choose the resolution, aspect ratio and duration. For the 5090 preset settings, choose 720p and 16:9, then set the sampler to 25 fps, 5 seconds and 16 steps. Start at 480p if memory is tight.
+
+RefMods are experimental. Files in `ComfyUI/models/magi2_refmods/people/` **contain the photos**. Keep them private and back them up before deleting your instance. To reuse one on a new instance, copy the file to the same folder and refresh the list. MiniMax H3 RefMods use a different file format.
 
 ## SNN Prism Studio
 

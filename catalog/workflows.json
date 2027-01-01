@@ -1,5 +1,5 @@
 {
-  "version": 43,
+  "version": 44,
   "workflows": [
     {
       "id": "krea-2-extended",
@@ -4361,7 +4361,7 @@
     {
       "id": "magi-2-studio",
       "title": "MAGI-2 Studio — Testing",
-      "description": "Generate video with sound from text, a first frame, photos, video or audio. Includes 720p · 25 fps presets. Use a fast local NVMe disk and at least 64 GB RAM. Non-commercial use only.",
+      "description": "Create video with sound from text, photos, video or audio. Save and reuse characters with RefMods. Includes 720p · 25 fps presets. Use fast local NVMe and at least 64 GB RAM. Non-commercial use only.",
       "badge": "VIDEO · 32 GB",
       "accent": "#0b8175",
       "estimated_size": "304.3 GB",
@@ -4376,7 +4376,13 @@
         "SaveVideo",
         "LoadImage",
         "LoadVideo",
-        "LoadAudio"
+        "LoadAudio",
+        "PreviewImage",
+        "PreviewAny",
+        "PrimitiveFloat",
+        "PrimitiveStringMultiline",
+        "CustomCombo",
+        "ComfyMathExpression"
       ],
       "files": [
         {
@@ -5101,6 +5107,38 @@
               ],
               "audio_decoder": [
                 "ear_vae.pyt"
+              ]
+            }
+          }
+        },
+        {
+          "name": "MAGI-2-RefMods",
+          "repo": "https://github.com/Hearmeman24/MAGI-2-RefMods.git",
+          "ref": "fbebb5ff53c5da42aa6c9e6f0564be870ae42b86",
+          "install_requirements": true,
+          "required_node_types": [
+            "HmAIMagi2RefModFolder",
+            "HmAIMagi2RefModCreate",
+            "HmAIMagi2RefModLoad",
+            "HmAIMagi2RefModApply",
+            "HmAIMagi2RefModInspect"
+          ],
+          "required_input_options": {
+            "HmAIMagi2RefModCreate": {
+              "mode": [
+                "Full Reference",
+                "Compressed Reference"
+              ],
+              "vae": [
+                "Wan2.2_VAE.pth"
+              ]
+            },
+            "HmAIMagi2RefModLoad": {
+              "refmod_1": [
+                "(none)"
+              ],
+              "refmod_8": [
+                "(none)"
               ]
             }
           }

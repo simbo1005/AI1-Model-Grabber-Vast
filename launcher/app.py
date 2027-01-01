@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from launcher import magi2, magi2_graphs, mirrors, openjutsu, prism, viggle, workflow_files
+from launcher import magi2, magi2_graphs, magi2_refmods, mirrors, openjutsu, prism, viggle, workflow_files
 from launcher.runtime_profiles import MAGI_PROFILE, PROFILES, RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
@@ -1530,11 +1530,12 @@ class JobController:
                 registry = await self._verify_custom_nodes(checks)
                 if workflow["id"] == magi2.ID:
                     self.update(stage="installing", message="Adding editable MAGI-2 Studio workflows…")
-                    attention = runtime_controller.report["versions"].get("magi_attention")
-                    await asyncio.to_thread(
-                        magi2_graphs.install, runtime_controller.folder / "user",
-                        workflow.get("references", True), "pytorch" if attention == "PyTorch" else "auto",
-                    )
+                    fallback = runtime_controller.report["versions"].get("magi_attention") == "PyTorch"
+                    attention = "pytorch" if fallback else "auto"
+                    references = workflow.get("references", True)
+                    await asyncio.to_thread(magi2_graphs.install, runtime_controller.folder / "user", references, attention)
+                    if references:
+                        await asyncio.to_thread(magi2_refmods.install, runtime_controller, attention)
                 if workflow["id"] == prism.ID:
                     self.update(stage="installing", message="Installing SNN Prism workflows in ComfyUI…")
                     await asyncio.to_thread(
@@ -1577,6 +1578,8 @@ class JobController:
             login = openjutsu.services.login if workflow.get("id") == openjutsu.ID and not is_demo else ""
             if workflow["id"] == magi2.ID:
                 login = "Ready. Open ComfyUI → Workflows → MAGI-2 Studio."
+                if workflow.get("references", True):
+                    login += " Open RefMods to save or reuse a character."
                 if warning_count:
                     login += " Review setup warnings below."
             self.update(
@@ -1823,6 +1826,8 @@ class JobController:
             await self._install_custom_nodes(nodes, before_transfer=True)
             if self.node_failures:
                 raise RuntimeError("MAGI-2 node setup failed before downloading models. Check setup warnings.")
+            if workflow.get("references", True):
+                await asyncio.to_thread(magi2_refmods.examples, self.node_directory)
             await magi2.check_runtime(self, runtime_controller)
             for spec in workflow.get("reuse", []):
                 if spec.get("sha256"):
