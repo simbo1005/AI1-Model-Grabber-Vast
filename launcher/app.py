@@ -23,8 +23,8 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from launcher import mirrors, openjutsu, prism, viggle, workflow_files
-from launcher.runtime_profiles import RuntimeController, PROFILE as ISOLATED_PROFILE
+from launcher import magi2, magi2_graphs, mirrors, openjutsu, prism, viggle, workflow_files
+from launcher.runtime_profiles import MAGI_PROFILE, PROFILES, RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
 from launcher.krast_setup import ensure_placeholder
@@ -449,7 +449,9 @@ def load_catalog() -> dict[str, Any]:
         seen.add(workflow_id)
 
         profile = workflow.get("runtime_profile")
-        if profile not in {None, "", ISOLATED_PROFILE}:
+        if (workflow_id == magi2.ID) != (profile == MAGI_PROFILE):
+            raise RuntimeError("The MAGI-2 profile belongs only to its own tile.")
+        if profile not in {None, "", *PROFILES}:
             raise RuntimeError(f"Unsupported runtime profile: {profile}")
 
         links = workflow.get("model_links", [])
@@ -533,7 +535,7 @@ def public_catalog() -> dict[str, Any]:
     workflows = []
     for workflow in catalog["workflows"]:
         public_workflow = {key: value for key, value in workflow.items() if key in allowed}
-        public_workflow["resources"] = [
+        public_workflow["resources"] = magi2.resources(workflow) if workflow["id"] == magi2.ID else [
             public_resource(file_spec) for file_spec in workflow.get("files", [])
         ]
         selected_bytes = sum(item["size_bytes"] for item in public_workflow["resources"] if item["selected_by_default"])
@@ -543,7 +545,9 @@ def public_catalog() -> dict[str, Any]:
             "default_minutes": max(1, (selected_bytes + baseline*60 - 1)//(baseline*60)) if selected_bytes else 0,
             "transfer_only": True,
         }
-        if workflow.get("runtime_profile") == ISOLATED_PROFILE:
+        if workflow["id"] == magi2.ID:
+            public_workflow["runtime_note"] = "Driver 580+ · separate CUDA 13 · 380 GB disk recommended"
+        elif workflow.get("runtime_profile") == ISOLATED_PROFILE:
             public_workflow["runtime_note"] = "NVIDIA 580+ · isolated CUDA 13 runtime"
         workflows.append(public_workflow)
 
@@ -558,6 +562,8 @@ def workflow_with_selected_resources(
 ) -> dict[str, Any]:
     """Return an install plan containing only the resources selected in the UI."""
     files = workflow.get("files", [])
+    if workflow.get("id") == magi2.ID:
+        return magi2.plan(workflow, selected_resources)
     available = {str(item.get("destination", "")): item for item in files}
     if selected_resources is None:
         selected = {
@@ -1522,6 +1528,13 @@ class JobController:
                                    "required_node_types": workflow["required_core_node_types"],
                                    "required_input_options": workflow_files.required_options(workflow)})
                 registry = await self._verify_custom_nodes(checks)
+                if workflow["id"] == magi2.ID:
+                    self.update(stage="installing", message="Adding editable MAGI-2 Studio workflows…")
+                    attention = runtime_controller.report["versions"].get("magi_attention")
+                    await asyncio.to_thread(
+                        magi2_graphs.install, runtime_controller.folder / "user",
+                        workflow.get("references", True), "pytorch" if attention == "PyTorch" else "auto",
+                    )
                 if workflow["id"] == prism.ID:
                     self.update(stage="installing", message="Installing SNN Prism workflows in ComfyUI…")
                     await asyncio.to_thread(
@@ -1562,6 +1575,10 @@ class JobController:
 
             warning_count = len(self.state.warnings)
             login = openjutsu.services.login if workflow.get("id") == openjutsu.ID and not is_demo else ""
+            if workflow["id"] == magi2.ID:
+                login = "Ready. Open ComfyUI → Workflows → MAGI-2 Studio."
+                if warning_count:
+                    login += " Review setup warnings below."
             self.update(
                 status="complete",
                 stage="complete",
@@ -1757,18 +1774,29 @@ class JobController:
             ):
                 raise RuntimeError("Set HF_TOKEN with FLUX.3 access in the template. "
                                    "Ideogram also needs access when selected.")
-        self.isolated = workflow.get("runtime_profile") == ISOLATED_PROFILE
+        profile = workflow.get("runtime_profile")
+        self.isolated = profile in PROFILES
         if self.isolated:
             if not runtime_controller.feature.is_file():
                 raise RuntimeError("This workflow requires the isolated-runtime image: Vast 1.5-test / RunPod 2.5-test.")
             await self._wait_for_comfyui("/dsnn/runtime")
+            if profile == MAGI_PROFILE:
+                self.update(stage="runtime", message="Checking MAGI-2 disk space and sequential read speed…")
+                rate = await asyncio.to_thread(
+                    magi2.preflight, workflow, safe_destination, COMFYUI_DIR.parent / ".dsnn-runtimes" / MAGI_PROFILE
+                )
+                if rate is not None and rate < 3500:
+                    self.add_warning(f"Disk read estimate {rate} MB/s. MAGI-2 may run slowly on this disk.")
+            await runtime_controller.select_profile(profile)
             await runtime_controller.prepare(
                 self._run_process,
                 lambda message: self.update(stage="runtime", message=message, bytes_per_second=0),
                 self.check_cancelled,
                 require_ngx=any(n.get("name")=="ComfyUI_Nvidia_VFX_Nodes" for n in workflow.get("custom_nodes",[])),
             )
-            self.update(runtime_profile=ISOLATED_PROFILE)
+            self.update(runtime_profile=profile)
+            if profile == MAGI_PROFILE:
+                runtime_controller.report["versions"]["disk_read_MB_s"] = rate
         else:
             await runtime_controller.deactivate()
             await self._wait_for_comfyui()
@@ -1790,6 +1818,18 @@ class JobController:
                 await self._update_comfyui()
 
         await self._ensure_system_packages(workflow.get("system_packages", []))
+        if profile == MAGI_PROFILE:
+            # Surface environment errors before committing to a 304 GB transfer.
+            await self._install_custom_nodes(nodes, before_transfer=True)
+            if self.node_failures:
+                raise RuntimeError("MAGI-2 node setup failed before downloading models. Check setup warnings.")
+            await magi2.check_runtime(self, runtime_controller)
+            for spec in workflow.get("reuse", []):
+                if spec.get("sha256"):
+                    self.check_cancelled()
+                    self.update(stage="verifying", message=f"Checking existing {spec['name']}…")
+                    if await asyncio.to_thread(file_sha256, safe_destination(spec["destination"])) != spec["sha256"]:
+                        raise RuntimeError(f"Existing {spec['name']} failed verification. Select its bundle to repair it.")
 
         known_total = sum(
             max(0, int(file_spec.get("size_bytes", 0))) for file_spec in files
@@ -1838,7 +1878,7 @@ class JobController:
                         bytes_per_second=0,
                     )
 
-        if failed_files and workflow.get("id") in {prism.ID, "h3-motion-control", "krea-2-community", "krast"}:
+        if failed_files and workflow.get("id") in {magi2.ID, prism.ID, "h3-motion-control", "krea-2-community", "krast"}:
             raise RuntimeError("Selected models failed to download. See Skipped items, then retry: "
                                + ", ".join(failed_files))
 
@@ -1856,7 +1896,7 @@ class JobController:
                 if code:
                     raise RuntimeError("Depth preprocessor cache could not be prepared: "+output[-1000:])
 
-        if nodes:
+        if nodes and profile != MAGI_PROFILE:
             await self._install_custom_nodes(nodes)
         if any(node.get("name") == "ComfyUI_LC_MaskMaker_nodes" for node in nodes):
             self.update(stage="installing", message="Checking RelayVSR window attention…")
@@ -2449,7 +2489,9 @@ class JobController:
             raise RuntimeError("Custom nodes are not ready. " + names)
         return registry
 
-    async def _install_custom_nodes(self, nodes: list[dict[str, Any]]) -> None:
+    async def _install_custom_nodes(
+        self, nodes: list[dict[str, Any]], *, before_transfer: bool = False
+    ) -> None:
         self.node_directory.mkdir(parents=True, exist_ok=True)
         self.node_failures.clear()
         checks = [{"name": node["name"], "status": "pending", "message": "Waiting to install."}
@@ -2460,7 +2502,8 @@ class JobController:
             name = node["name"]
             self.update(stage="installing", message=f"Installing custom node {name}…",
                         current_file=name, file_index=index + 1, file_count=len(nodes),
-                        percent=88 + (index / max(len(nodes), 1)) * 10, bytes_per_second=0)
+                        percent=0 if before_transfer else 88 + (index / max(len(nodes), 1)) * 10,
+                        bytes_per_second=0)
             for attempt in range(2):
                 try:
                     await self._install_custom_node(node)
@@ -2479,7 +2522,10 @@ class JobController:
                     self.add_warning(f"{name}: {exc}")
                     break
             self.update(node_checks=checks)
-        self.update(percent=99, message="Finishing workflow setup…")
+        if before_transfer:
+            self.update(current_file=None, file_index=0, file_count=0)
+        else:
+            self.update(percent=99, message="Finishing workflow setup…")
 
 
 def mark_comfy_restart_complete() -> None:

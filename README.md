@@ -1,5 +1,16 @@
 # dsnn AI1 Model Grabber for Vast.ai
 
+## MAGI-2 Studio — Testing
+
+Use **MAGI-2 Studio → Install selected** on a grabber image with the isolated runtime bridge. The launcher can fetch this tile from `main` when `LAUNCHER_AUTO_UPDATE=1`. Finish any queued jobs first. MAGI-2 runs its own ComfyUI, Python 3.12 and PyTorch 2.11 CUDA 13 environment. It shares the model, input and output folders with the native installation. MiniMax keeps its own environment. Only one isolated worker can be active at a time.
+
+- Target an RTX 5090 with driver 580 or newer, at least 64 GB system RAM and 380 GB of fast local NVMe space. The models total 304.3 GB (283.4 GiB). The launcher checks free space, dependencies and GPU support before the large downloads. A slow disk can make each sampling step take longer.
+- Keep all five bundles selected for the nine editable workflows. The launcher uses the Hugging Face CLI and checks all 68 files against their SHA-256 values. Leaving out the Wan VAE installs only the text workflow. Uncheck other bundles only if their files are already installed. An install preserves edited workflows.
+- Open **ComfyUI → Workflows → MAGI-2 Studio**. Start with **02 Draft · 480p** to check your photo and prompt. Use **01 Reference photo · 5090 720p** for a five-second 1280 × 720 clip at 25 fps. Select your photo in the upload node before queuing. Use **06 First frame to video** when the photo must be the opening frame. Other presets cover 512p, portrait, text, multiple photos, video and audio references.
+- The installer tests SageAttention on the GPU. If that check fails it sets the generated workflows to PyTorch attention. The [node author](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI/tree/09e91e2ac0f0a3610e6f09506319aebef03f9363) reports that the 720p preset needs about 28 GB of free VRAM. Release other models before queuing.
+
+MAGI-2 is for **non-commercial use only** under the [MAGI Model Community License](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI/blob/09e91e2ac0f0a3610e6f09506319aebef03f9363/LICENSE).
+
 ## SNN Prism Studio
 
 Select **SNN Prism Studio → Install selected**. The default 18 files total about 66.3 GB of models and configuration. Allow additional disk space for the isolated CUDA 13 environment, input clips and outputs. A 32 GB RTX 5090 with driver 580 or newer and at least 64 GB system RAM is the target. Leave model offloading enabled. The installer uses the existing Hugging Face CLI path with pinned revisions and SHA-256 checks. No weights or tokens are embedded in the image.

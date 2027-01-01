@@ -72,8 +72,8 @@ def test_health_and_public_catalog() -> None:
         response = client.get("/api/catalog")
         assert response.status_code == 200
         workflows = response.json()["workflows"]
-        assert len(workflows) == 15
-        assert sum(not item.get("disabled", False) for item in workflows) == 15
+        assert len(workflows) == 16
+        assert sum(not item.get("disabled", False) for item in workflows) == 16
         assert "files" not in workflows[0]
         assert "custom_nodes" not in workflows[0]
         assert "url" not in workflows[0]
@@ -154,6 +154,7 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
         "krast",
         "krea-2-community",
         "snn-prism-studio",
+        "magi-2-studio",
     ]
     assert {
         "image-generation",
@@ -169,6 +170,13 @@ def test_catalog_contains_installers_but_no_product_workflows() -> None:
             if destination.endswith(".json") and installer["id"] == "snn-prism-studio":
                 assert file_spec["option"] == "kandinsky6"
                 assert destination.startswith("models/diffusion_models/kandinsky-6.0-vsr-2.0-distilled2steps-diffusers/")
+            elif destination.endswith(".json") and installer["id"] == "magi-2-studio":
+                assert destination.startswith("models/magi2/")
+                assert Path(destination).name in {
+                    "config.json", "generation_config.json", "model.safetensors.index.json",
+                    "preprocessor_config.json", "video_preprocessor_config.json",
+                    "tokenizer.json", "tokenizer_config.json", "vocab.json",
+                }
             elif destination.endswith(".json"):
                 assert installer["id"] == "snn-krast"
                 assert destination in {

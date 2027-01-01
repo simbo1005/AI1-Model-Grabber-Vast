@@ -19,12 +19,14 @@ from launcher import ngx_setup
 from launcher.node_setup import install_requirements
 
 PROFILE='minimax-h3-cu130'
+MAGI_PROFILE='magi2-cu130'
+PROFILES=(PROFILE, MAGI_PROFILE)
+MAGI_VERSIONS={'torch':'2.11.0+cu130','torchvision':'0.26.0+cu130','torchaudio':'2.11.0+cu130'}
 CORE_REF='be34b49236c3ff049328c9c10582f6e5e3cb8126'
 CORE_REPO='https://github.com/Comfy-Org/ComfyUI.git'
 PORT=18189
 MANAGER_VERSION='4.6'
 MANAGER_FLAG='--enable-manager'
-PACKAGES=('torch==2.10.0+cu130','torchvision==0.25.0+cu130','torchaudio==2.10.0+cu130')
 VERSIONS={'torch':'2.10.0+cu130','torchvision':'0.25.0+cu130','torchaudio':'2.10.0+cu130'}
 WORKER_INIT='''# DSNN isolated runtime status v1
 import os,sys,torch
@@ -67,11 +69,48 @@ def atomic_json(path,data):
 class RuntimeController:
     def __init__(self,root,base_venv,url,*,feature=Path('/opt/dsnn-attention/runtime_bridge.py')):
         self.root=Path(root).resolve();self.base_venv=Path(base_venv).resolve();self.url=url.rstrip('/')
-        self.feature=feature;self.folder=self.root.parent/'.dsnn-runtimes'/PROFILE
-        self.core=self.folder/'ComfyUI';self.venv=self.folder/'venv'
-        self.python=self.venv/'bin/python';self.nodes=self.core/'custom_nodes'
-        self.marker=self.root/'.dsnn/runtime.json';self.pidfile=self.folder/'worker.json'
+        self.feature=feature
+        self.marker=self.root/'.dsnn/runtime.json'
         self.report={'profile':None,'phase':'native runtime','versions':{},'issues':[]}
+        try:
+            active = self.selection()['active']
+        except (ValueError, RuntimeError, OSError):
+            # Leave a damaged marker untouched. Runtime operations still fail
+            # closed, but the launcher can display the error and diagnostics.
+            active = None
+        self._configure(active or PROFILE)
+
+    def _configure(self, profile):
+        if profile not in PROFILES:
+            raise RuntimeError('Unknown isolated profile')
+        self.profile = profile
+        self.versions = MAGI_VERSIONS if profile == MAGI_PROFILE else VERSIONS
+        self.folder = self.root.parent / '.dsnn-runtimes' / profile
+        self.core = self.folder / 'ComfyUI'
+        self.venv = self.folder / 'venv'
+        self.python = self.venv / 'bin/python'
+        self.nodes = self.core / 'custom_nodes'
+        self.pidfile = self.folder / 'worker.json'
+
+    async def select_profile(self, profile):
+        if profile not in PROFILES:
+            raise RuntimeError('Unknown isolated profile')
+        if self.profile != profile:
+            # One loopback slot. Check the current queue and stop only the
+            # process we own before changing any paths or package versions.
+            await self.deactivate()
+            self._configure(profile)
+
+    def _mark(self, active, busy):
+        # The bridge baked into existing images recognizes just one wire
+        # value for port 18189. Persist the actual worker separately so a
+        # launcher restart selects its own venv, pid file and user folder.
+        if active is not None and active not in PROFILES:
+            raise RuntimeError('Unknown isolated profile')
+        data = {'active': PROFILE if active else None, 'busy': busy}
+        if active == MAGI_PROFILE:
+            data['worker_profile'] = active
+        atomic_json(self.marker, data)
 
     async def _upgrade_core(self, checked):
         # The managed models symlink makes Git report every stock placeholder
@@ -101,12 +140,15 @@ class RuntimeController:
         data=json.loads(self.marker.read_text())
         if not isinstance(data,dict) or data.get('active') not in (None,PROFILE) or not isinstance(data.get('busy',False),bool):
             raise RuntimeError('Invalid DSNN runtime selection')
-        return {'active':data.get('active'),'busy':data.get('busy',False)}
+        active = data.get('worker_profile', data.get('active'))
+        if active not in (None, *PROFILES) or bool(active) != bool(data.get('active')):
+            raise RuntimeError('Invalid DSNN worker selection')
+        return {'active':active,'busy':data.get('busy',False)}
 
-    def active(self):return self.selection()['active']==PROFILE
+    def active(self):return self.selection()['active']==self.profile
 
     def release(self):
-        if self.marker.exists():atomic_json(self.marker,{**self.selection(),'busy':False})
+        if self.marker.exists():self._mark(self.selection()['active'], False)
 
     def environment(self):
         env=os.environ.copy()
@@ -131,10 +173,12 @@ class RuntimeController:
 
     @contextmanager
     def requirements(self, source):
-        """Pin reviewed SAM2/VFX dependencies without editing node checkouts."""
+        """Pin reviewed dependencies without editing node checkouts."""
         source=Path(source)
         unpinned='git+https://github.com/facebookresearch/sam2'
         reviewed={unpinned:unpinned+'@2b90b9f5ceec907a1c18123530e92e794ad901a4'}
+        if source.parent.name == 'Magi2-ComfyUI-HmAI' and self.profile == MAGI_PROFILE:
+            reviewed['transformers>=5.17.0'] = 'transformers==5.17.0'
         if source.parent.name=='ComfyUI_Nvidia_VFX_Nodes':
             reviewed['nvidia-vfx>=0.2']='nvidia-vfx==0.2.0.0\nnvidia-cuda-runtime-cu12==12.9.79'
         lines=source.read_text().splitlines()
@@ -155,7 +199,7 @@ class RuntimeController:
                 try:
                     reader,writer=await asyncio.open_connection('127.0.0.1',PORT)
                 except OSError:
-                    atomic_json(self.marker,{'active':None,'busy':self.selection()['busy']})
+                    self._mark(None, self.selection()['busy'])
                     response=await client.get(self.url+'/queue')
                 else:
                     writer.close();await writer.wait_closed()
@@ -181,7 +225,7 @@ class RuntimeController:
     async def prepare(self,run,notify,cancelled,*,require_gpu=True,require_ngx=False):
         if not self.feature.is_file():
             raise RuntimeError('This upstream workflow needs the new isolated-runtime image: Vast 1.5-test / RunPod 2.5-test. Existing pipelines still use the native image runtime.')
-        self.report={'profile':PROFILE,'phase':'checking driver','versions':{},'issues':[]}
+        self.report={'profile':self.profile,'phase':'checking driver','versions':{},'issues':[]}
         cancelled()
         code,driver=await run('nvidia-smi','--query-gpu=driver_version','--format=csv,noheader')
         driver=next((x.strip() for x in driver.splitlines() if x.strip()),'')
@@ -189,15 +233,15 @@ class RuntimeController:
             raise RuntimeError('The isolated CUDA 13 workflow requires NVIDIA driver 580 or newer. The native Torch/Sage environment was left intact.')
         self.report['versions']['nvidia-driver']=driver
         if self.active():
-            await self.idle();atomic_json(self.marker,{**self.selection(),'busy':True})
+            await self.idle();self._mark(self.profile, True)
         if self.folder.is_symlink():raise RuntimeError('Preserving a symlinked runtime directory')
         owner=self.folder/'owner.json'
         if self.folder.exists() and not owner.is_file() and any(self.folder.iterdir()):
             raise RuntimeError('The isolated runtime directory already contains unrecognized files; preserving them.')
         self.folder.mkdir(parents=True,exist_ok=True)
-        if owner.exists() and json.loads(owner.read_text()).get('profile')!=PROFILE:
+        if owner.exists() and json.loads(owner.read_text()).get('profile')!=self.profile:
             raise RuntimeError('Unexpected isolated runtime owner')
-        atomic_json(owner,{'profile':PROFILE,'version':1})
+        atomic_json(owner,{'profile':self.profile,'version':1})
         command=self.isolated_run(run)
         async def checked(*args,**kwargs):
             cancelled();code,output=await command(*args,**kwargs)
@@ -239,7 +283,7 @@ class RuntimeController:
                 if line.startswith('DSNN_RUNTIME='):
                     try:
                         data=json.loads(line.partition('=')[2])
-                        good=(not code and data['versions']==VERSIONS and data['cuda']=='13.0'
+                        good=(not code and data['versions']==self.versions and data['cuda']=='13.0'
                               and Path(data['prefix']).resolve()==self.venv.resolve()
                               and all(Path(p).resolve().is_relative_to(self.venv.resolve()) for p in data['origins'].values())
                               and (data['gpu'] or not require_gpu))
@@ -251,7 +295,7 @@ class RuntimeController:
             if good:break
             notify('Installing isolated PyTorch CUDA 13 wheels…' if not attempt else 'Repairing the isolated CUDA 13 wheels…')
             self.report['phase']='installing CUDA 13';self.report['attempt']=attempt+1
-            args=[self.python,'-m','pip','install','--no-cache-dir','--timeout','60','--retries','3',*PACKAGES,'--index-url','https://download.pytorch.org/whl/cu130']
+            args=[self.python,'-m','pip','install','--no-cache-dir','--timeout','60','--retries','3',*(f"{key}=={value}" for key, value in self.versions.items()),'--index-url','https://download.pytorch.org/whl/cu130']
             if attempt:args+=['--force-reinstall']
             code,output=await command(*args)
             good,details=await inspect()
@@ -273,13 +317,14 @@ class RuntimeController:
             self.report['versions']['nvidia-ngx']=await ngx_setup.ensure(command,driver,notify)
         status=self.nodes/'DSNN_Runtime_Status';status.mkdir(parents=True,exist_ok=True)
         target=status/'__init__.py'
-        if target.is_symlink() or (target.exists() and target.read_text()!=WORKER_INIT):
+        worker_init = WORKER_INIT.replace(PROFILE, self.profile)
+        if target.is_symlink() or (target.exists() and target.read_text()!=worker_init):
             raise RuntimeError('Preserving a modified isolated-runtime status package.')
-        target.write_text(WORKER_INIT)
+        target.write_text(worker_init)
         for folder in ('input','output'):(self.root/folder).mkdir(parents=True,exist_ok=True)
         (self.folder/'user').mkdir(exist_ok=True)
         self.report['phase']='packages verified'
-        atomic_json(self.folder/'ready.json',{'profile':PROFILE,'core':CORE_REF,'gpu_verified':require_gpu,'versions':details['versions']})
+        atomic_json(self.folder/'ready.json',{'profile':self.profile,'core':CORE_REF,'gpu_verified':require_gpu,'versions':details['versions']})
 
     def _pid(self):
         if not self.pidfile.is_file():return None
@@ -332,7 +377,8 @@ class RuntimeController:
                     try:
                         response=await client.get(f'http://127.0.0.1:{PORT}/dsnn/runtime-worker')
                         info=response.json()
-                        if (response.status_code==200 and info.get('nonce')==nonce and info.get('torch')==VERSIONS['torch']
+                        if (response.status_code==200 and info.get('nonce')==nonce and info.get('torch')==self.versions['torch']
+                                and info.get('profile')==self.profile
                                 and info.get('cuda')=='13.0' and info.get('gpu') is True):
                             await verify_manager(client, f'http://127.0.0.1:{PORT}')
                             return
@@ -343,7 +389,7 @@ class RuntimeController:
             await self.stop();raise
 
     async def activate(self):
-        previous=self.selection();atomic_json(self.marker,{**previous,'busy':True})
+        previous=self.selection();self._mark(previous['active'],True)
         restarting=False
         try:
             await self.idle()
@@ -354,19 +400,19 @@ class RuntimeController:
                 await client.post(self.url+'/free',json={'unload_models':True,'free_memory':True})
             restarting=True
             await self._start()
-            atomic_json(self.marker,{'active':PROFILE,'busy':False})
+            self._mark(self.profile,False)
             self.report['phase']='active'
         except BaseException:
-            atomic_json(self.marker,{'active':None if restarting else previous['active'],'busy':False})
+            self._mark(None if restarting else previous['active'],False)
             self.report['phase']='activation failed; previous jobs preserved'
             raise
 
     async def deactivate(self):
         if not self.active():return
-        atomic_json(self.marker,{'active':PROFILE,'busy':True})
+        self._mark(self.profile,True)
         try:await self.idle();await self.stop()
         except BaseException:
             self.release();raise
-        atomic_json(self.marker,{'active':None,'busy':False});self.report['phase']='native runtime'
+        self._mark(None,False);self.report['phase']='native runtime'
 
     async def restart(self):await self.activate()
