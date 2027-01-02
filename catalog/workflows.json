@@ -1,5 +1,5 @@
 {
-  "version": 44,
+  "version": 45,
   "workflows": [
     {
       "id": "krea-2-extended",
@@ -1446,6 +1446,36 @@
           "install_requirements": true
         },
         {
+          "name": "ComfyUI-MiniMaxH3Mod",
+          "repo": "https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod.git",
+          "ref": "22ca77e247375dd47fc7340286b5f391887d3410",
+          "install_requirements": true,
+          "required_node_types": [
+            "MiniMaxH3RefModExtract",
+            "MiniMaxH3RefModAudioExtract",
+            "MiniMaxH3RefModFolderLoader",
+            "MiniMaxH3RefModSave",
+            "MiniMaxH3RefModsLoader",
+            "MiniMaxH3RefModApply"
+          ],
+          "required_input_options": {
+            "MiniMaxH3RefModExtract": {
+              "mode": [
+                "Full Reference",
+                "Compressed Reference"
+              ]
+            },
+            "MiniMaxH3RefModsLoader": {
+              "mod_1": [
+                "(none)"
+              ],
+              "mod_8": [
+                "(none)"
+              ]
+            }
+          }
+        },
+        {
           "name": "Bond-Node-Suite",
           "repo": "https://github.com/bondngn-studios/Bond-Node-Suite.git",
           "ref": "8d2f6ce3abd471442bfd6785226154ec605aea0a",
@@ -2663,6 +2693,36 @@
           "ref": "38d790ded00650681fa3645362efe28c8560cf40",
           "repo": "https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes.git",
           "requirements_extra_index_url": "https://pypi.nvidia.com/"
+        },
+        {
+          "name": "ComfyUI-MiniMaxH3Mod",
+          "repo": "https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod.git",
+          "ref": "22ca77e247375dd47fc7340286b5f391887d3410",
+          "install_requirements": true,
+          "required_node_types": [
+            "MiniMaxH3RefModExtract",
+            "MiniMaxH3RefModAudioExtract",
+            "MiniMaxH3RefModFolderLoader",
+            "MiniMaxH3RefModSave",
+            "MiniMaxH3RefModsLoader",
+            "MiniMaxH3RefModApply"
+          ],
+          "required_input_options": {
+            "MiniMaxH3RefModExtract": {
+              "mode": [
+                "Full Reference",
+                "Compressed Reference"
+              ]
+            },
+            "MiniMaxH3RefModsLoader": {
+              "mod_1": [
+                "(none)"
+              ],
+              "mod_8": [
+                "(none)"
+              ]
+            }
+          }
         },
         {
           "name": "Bond-Node-Suite",
@@ -4361,7 +4421,7 @@
     {
       "id": "magi-2-studio",
       "title": "MAGI-2 Studio — Testing",
-      "description": "Create video with sound from text, photos, video or audio. Save and reuse characters with RefMods. Includes 720p · 25 fps presets. Use fast local NVMe and at least 64 GB RAM. Non-commercial use only.",
+      "description": "Create video with sound from text, photos, video or audio. Guide the action with a clip and a photo or saved RefMod. Includes 720p · 25 fps presets. Use fast local NVMe and at least 64 GB RAM. Non-commercial use only.",
       "badge": "VIDEO · 32 GB",
       "accent": "#0b8175",
       "estimated_size": "304.3 GB",
@@ -4376,6 +4436,7 @@
         "SaveVideo",
         "LoadImage",
         "LoadVideo",
+        "Video Slice",
         "LoadAudio",
         "PreviewImage",
         "PreviewAny",

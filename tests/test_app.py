@@ -591,6 +591,7 @@ def test_minimax_h3_installer_matches_the_catalog_manifest() -> None:
         "ComfyUI-KJNodes",
         "rgthree-comfy",
         "ComfyUI-VideoHelperSuite",
+        "ComfyUI-MiniMaxH3Mod",
         "Bond-Node-Suite",
     ]
     assert all("/resolve/main/" in item["url"] for item in installer["files"])

@@ -41,6 +41,8 @@ if errorlevel 1 set /a FAILURES+=1
 call :install_node "ComfyUI-VideoHelperSuite" "https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git" "4ee72c065db22c9d96c2427954dc69e7b908444b"
 if errorlevel 1 set /a FAILURES+=1
 
+call :install_node "ComfyUI-MiniMaxH3Mod" "https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod.git" "22ca77e247375dd47fc7340286b5f391887d3410"
+if errorlevel 1 set /a FAILURES+=1
 call :install_node "Bond-Node-Suite" "https://github.com/bondngn-studios/Bond-Node-Suite.git" "8d2f6ce3abd471442bfd6785226154ec605aea0a"
 if errorlevel 1 set /a FAILURES+=1
 

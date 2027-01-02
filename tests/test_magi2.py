@@ -259,6 +259,11 @@ def test_install_sequence(monkeypatch, tmp_path, failure):
     monkeypatch.setattr(job, "_ensure_system_packages", AsyncMock())
     monkeypatch.setattr(job, "_install_custom_node", install_node)
     monkeypatch.setattr(job, "_download_file", download)
+    def motion(user, registry, attention):
+        assert user == runtime.folder / "user" and registry == {} and attention == "auto"
+        steps.append("motion")
+
+    monkeypatch.setattr(app.refmod_workflows, "install_motion", motion)
     monkeypatch.setattr(job, "_verify_custom_nodes", verify)
     asyncio.run(job._run(magi2.plan(tile(), None)))
     assert steps[:3] == [magi2.NODE, refs.NODE, "Bond-Node-Suite"]
@@ -270,4 +275,4 @@ def test_install_sequence(monkeypatch, tmp_path, failure):
             assert "download" not in steps
     else:
         assert job.state.status == "complete", job.state.error
-        assert len(docs) == 12 and steps[3:] == ["probe"] + ["download"] * 68 + ["activate", "verify"]
+        assert len(docs) == 12 and steps[3:] == ["probe"] + ["download"] * 68 + ["activate", "verify", "motion"]

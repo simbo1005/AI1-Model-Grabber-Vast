@@ -19,6 +19,10 @@ def test_existing_workflows_preserved_except_reviewed_gate_and_krqw_additions():
         if identifier == 'motion-control-god-edition':
             workflow = app.workflow_with_selected_resources(workflow, None)
         if identifier=='krqw2-1':workflow['files']=workflow['files'][:snapshot['files']]
+        if identifier == 'minimax-h3':
+            added = workflow['custom_nodes'].pop(-2)
+            assert added['name'] == 'ComfyUI-MiniMaxH3Mod'
+            assert added['ref'] == '22ca77e247375dd47fc7340286b5f391887d3410'
         for node in workflow['custom_nodes']:
             if node['name']=='ComfyUI-10SOR-Regeneration-Gate':
                 assert node['ref']=='2180872a3fcf8bc5f7a9626aeaecc33fb79bebd3'

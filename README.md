@@ -22,6 +22,27 @@ Keep the **Wan 2.2 VAE** bundle checked. Running **Install selected** again veri
 
 RefMods are experimental. Files in `ComfyUI/models/magi2_refmods/people/` **contain the photos**. Keep them private and back them up before deleting your instance. To reuse one on a new instance, copy the file to the same folder and refresh the list. MiniMax H3 RefMods use a different file format.
 
+### Guide MAGI-2 with a source video
+
+Leave **Wan 2.2 VAE** selected and run **Install selected**. Open **ComfyUI → Workflows → MAGI-2 Studio**. Both motion workflows use the existing MAGI-2 models.
+
+- **10 Motion · photo + video** takes an appearance photo (`figure_1`) and a driving clip (`video_1`). The photo can have a different pose from the first frame.
+- **11 Motion · RefMod + video** takes the clip and a saved MAGI-2 character. Pick the entry in the loader, then change `<alex>` in the prompt to the character's saved name. Keep the angle brackets. The workflow expands it to the character's reference photos.
+
+Choose a continuous shot. Set **start_time** in **Video Slice** and set **Seconds** to a duration available in the clip, from 2 to 30 seconds. This single value sets both the reference window and the requested output duration. The model rounds to a supported frame count. Try 5 seconds at 896 × 512 and 25 fps first. For portrait, swap width and height in the sampler. Describe the key actions in order. A reference can also influence the scenery, camera and sound. Silent video is supported. The output audio is generated.
+
+[HmAI preprocesses reference video at 12.5 fps](https://github.com/Hearmeman24/Magi2-ComfyUI-HmAI/blob/09e91e2ac0f0a3610e6f09506319aebef03f9363/backend/references.py#L562-L572). The clip guides action and timing. Exact poses, identity and frame alignment can drift. Shorten complex shots and lower the resolution if memory is tight.
+
+## MiniMax H3 RefMod Studio
+
+Run **Install selected** on **MiniMax H3** or **MiniMax H3 V2**. Keep the tile's Ref2VA model, Qwen encoder and both H3 VAEs selected for all five workflows. The launcher checks [the pinned H3 pack](https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod/tree/22ca77e247375dd47fc7340286b5f391887d3410) in the running worker and installs workflows for the models it sees. The original tile and V2 use different model filenames.
+
+1. Open **ComfyUI → Workflows → MiniMax H3 → RefMod Studio**. Choose **01** for one photo, **02** for up to eight images in `ComfyUI/input/h3_refmod_images/`, **03** for one video in `ComfyUI/input/h3_refmod_video/` or **04** to upload audio. The video preset samples up to 49 frames.
+2. Enter a unique name in the extraction node before running. Reusing the same name can overwrite your earlier save. Start with **Full Reference** for detail. **Compressed Reference** reduces the reference token count and can change likeness.
+3. Refresh the model lists with **R**. Open **05 Generate with RefMods**, select a saved reference in **mod_1**, adjust the prompt and run. The loader accepts up to eight entries. Each strength controls one entry and retention scales the whole bundle. The default uses 20 Euler steps with no turbo LoRA.
+
+Back up `ComfyUI/models/refmods/` before releasing the instance. H3 and MAGI-2 use separate RefMod formats and folders. Keep personal references private.
+
 ## SNN Prism Studio
 
 Select **SNN Prism Studio → Install selected**. The default 18 files total about 66.3 GB of models and configuration. Allow additional disk space for the isolated CUDA 13 environment, input clips and outputs. A 32 GB RTX 5090 with driver 580 or newer and at least 64 GB system RAM is the target. Leave model offloading enabled. The installer uses the existing Hugging Face CLI path with pinned revisions and SHA-256 checks. No weights or tokens are embedded in the image.

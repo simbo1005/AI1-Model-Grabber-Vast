@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from launcher import magi2, magi2_graphs, magi2_refmods, mirrors, openjutsu, prism, viggle, workflow_files
+from launcher import magi2, magi2_graphs, magi2_refmods, mirrors, openjutsu, prism, refmod_workflows, viggle, workflow_files
 from launcher.runtime_profiles import MAGI_PROFILE, PROFILES, RuntimeController, PROFILE as ISOLATED_PROFILE
 from launcher.civitai_download import download as download_civitai
 from launcher.bundled_nodes import prepare_bundled_node
@@ -535,6 +535,8 @@ def public_catalog() -> dict[str, Any]:
     workflows = []
     for workflow in catalog["workflows"]:
         public_workflow = {key: value for key, value in workflow.items() if key in allowed}
+        if workflow["id"] in refmod_workflows.H3:
+            public_workflow["description"] += " Includes RefMod Studio for photos, video and audio."
         public_workflow["resources"] = magi2.resources(workflow) if workflow["id"] == magi2.ID else [
             public_resource(file_spec) for file_spec in workflow.get("files", [])
         ]
@@ -1528,6 +1530,14 @@ class JobController:
                                    "required_node_types": workflow["required_core_node_types"],
                                    "required_input_options": workflow_files.required_options(workflow)})
                 registry = await self._verify_custom_nodes(checks)
+                if workflow["id"] in refmod_workflows.H3:
+                    self.update(stage="installing", message="Installing MiniMax H3 RefMod Studio workflows…")
+                    user = (runtime_controller.folder if self.isolated else COMFYUI_DIR) / "user"
+                    missing = await asyncio.to_thread(
+                        refmod_workflows.install_h3, workflow["id"], user, COMFYUI_DIR, registry,
+                    )
+                    if missing:
+                        self.add_warning("Some H3 RefMod workflows need additional models. Select " + ", ".join(missing))
                 if workflow["id"] == magi2.ID:
                     self.update(stage="installing", message="Adding editable MAGI-2 Studio workflows…")
                     fallback = runtime_controller.report["versions"].get("magi_attention") == "PyTorch"
@@ -1536,6 +1546,9 @@ class JobController:
                     await asyncio.to_thread(magi2_graphs.install, runtime_controller.folder / "user", references, attention)
                     if references:
                         await asyncio.to_thread(magi2_refmods.install, runtime_controller, attention)
+                        await asyncio.to_thread(
+                            refmod_workflows.install_motion, runtime_controller.folder / "user", registry, attention,
+                        )
                 if workflow["id"] == prism.ID:
                     self.update(stage="installing", message="Installing SNN Prism workflows in ComfyUI…")
                     await asyncio.to_thread(
